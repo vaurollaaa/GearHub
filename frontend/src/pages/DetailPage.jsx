@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { formatRupiah, initials } from '../lib/format'
 import { useApi } from '../lib/useApi'
 
-const TABS = ['Ringkasan', 'Spesifikasi', 'Kelengkapan']
+const TABS = ['Ringkasan', 'Spesifikasi', 'Kelengkapan', 'Ulasan']
 const CONDITION_LABEL = { sangat_baik: 'Sangat baik', baik: 'Baik' }
 
 export default function DetailPage() {
@@ -16,6 +16,7 @@ export default function DetailPage() {
   const { user } = useAuth()
   const { data: gear, loading, error } = useApi(`/gears/${id}`)
   const { data: bookings } = useApi(`/gears/${id}/bookings`)
+  const { data: reviews } = useApi(`/gears/${id}/reviews`)
   const [tab, setTab] = useState('Ringkasan')
   const [slide, setSlide] = useState(0)
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -44,6 +45,7 @@ export default function DetailPage() {
   }
 
   const isOwner = gear.owner.id === user.id
+  const reviewList = reviews ?? []
 
   return (
     <div className="mx-auto max-w-5xl pb-10 lg:grid lg:grid-cols-2 lg:gap-10 lg:px-8 lg:py-10">
@@ -172,6 +174,26 @@ export default function DetailPage() {
               ))}
             </ul>
           )}
+          {tab === 'Ulasan' &&
+            (reviewList.length === 0 ? (
+              <p className="text-neutral-600">Belum ada ulasan untuk gear ini.</p>
+            ) : (
+              <ul className="divide-y divide-neutral-200">
+                {reviewList.map((r, i) => (
+                  <li key={i} className="py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-medium">{r.reviewer_name}</p>
+                      <p className="flex items-center gap-1 text-sm">
+                        <StarIcon className="size-4 text-brand-yellow" />
+                        {r.rating}
+                      </p>
+                    </div>
+                    {r.comment && <p className="mt-1 text-sm text-neutral-700">{r.comment}</p>}
+                    <p className="mt-1 text-xs text-neutral-500">{r.created_at}</p>
+                  </li>
+                ))}
+              </ul>
+            ))}
         </div>
 
         {isOwner ? (

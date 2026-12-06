@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from auth import get_current_user
 from database import get_db
-from models import Gear, GearImage, GearItem, GearSpec, Rental, User
+from models import Gear, GearImage, GearItem, GearSpec, Rental, Review, User
 from permissions import require_verified
 from verification import CLOUDINARY_PREFIX
 
@@ -240,4 +240,34 @@ def gear_bookings(
     return [
         BookedRange(start_date=r.start_date, end_date=r.end_date)
         for r in db.scalars(stmt).all()
+    ]
+
+class ReviewOut(BaseModel):
+    reviewer_name: str
+    rating: int
+    comment: str
+    created_at: date
+
+
+@router.get("/{gear_id}/reviews", response_model=list[ReviewOut])
+def gear_reviews(
+    gear_id: int,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+):
+    stmt = (
+        select(Review, User)
+        .join(User, User.id == Review.reviewer_id)
+        .where(Review.gear_id == gear_id)
+        .order_by(Review.id.desc())
+        .limit(50)
+    )
+    return [
+        ReviewOut(
+            reviewer_name=reviewer.full_name,
+            rating=review.rating,
+            comment=review.comment,
+            created_at=review.created_at.date(),
+        )
+        for review, reviewer in db.execute(stmt).all()
     ]

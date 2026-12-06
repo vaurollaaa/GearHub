@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { StarIcon } from '../components/icons'
 import { formatShortRange, timeLeftText } from '../lib/dates'
 import { formatRupiah } from '../lib/format'
 import { useApi } from '../lib/useApi'
@@ -50,10 +51,11 @@ function RentalCard({ rental: r }) {
         </div>
       </Link>
 
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 flex items-center justify-between gap-3">
         <p className="text-sm">
           Total <span className="font-semibold">{formatRupiah(r.total_amount)}</span>
         </p>
+
         {r.status === 'pending' && (
           <Link
             to={`/aktivitas/${r.id}/cek?tipe=before`}
@@ -71,9 +73,24 @@ function RentalCard({ rental: r }) {
           </Link>
         )}
         {r.status === 'completed' && (
-          <Link to={`/gear/${r.gear_id}`} className={`${buttonClass} bg-brand-blue text-white`}>
-            Sewa lagi
-          </Link>
+          <div className="flex items-center gap-2">
+            {r.review_rating == null ? (
+              <Link
+                to={`/aktivitas/${r.id}/ulasan`}
+                className={`${buttonClass} border border-brand-blue text-brand-blue`}
+              >
+                Beri ulasan
+              </Link>
+            ) : (
+              <span className="flex items-center gap-1 text-sm font-medium">
+                <StarIcon className="size-4 text-brand-yellow" />
+                {r.review_rating}
+              </span>
+            )}
+            <Link to={`/gear/${r.gear_id}`} className={`${buttonClass} bg-brand-blue text-white`}>
+              Sewa lagi
+            </Link>
+          </div>
         )}
       </div>
     </article>

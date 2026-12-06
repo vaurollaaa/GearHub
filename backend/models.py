@@ -131,3 +131,16 @@ class ConditionCheckPhoto(Base):
     )
     url: Mapped[str] = mapped_column(String(500))
     position: Mapped[int] = mapped_column(Integer, default=0)
+
+class Review(Base):
+    __tablename__ = "reviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rental_id: Mapped[int | None] = mapped_column(
+    ForeignKey("rentals.id", ondelete="CASCADE"), unique=True, nullable=True
+    )
+    gear_id: Mapped[int] = mapped_column(ForeignKey("gears.id"), index=True)
+    reviewer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

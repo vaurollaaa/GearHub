@@ -14,6 +14,7 @@ from models import (
     GearImage,
     GearItem,
     Rental,
+    Review,
     User,
 )
 from permissions import require_verified
@@ -83,6 +84,7 @@ class RentalItem(BaseModel):
     has_before: bool
     has_after: bool
     after_condition: str | None
+    review_rating: int | None
 
 
 class RentalDetail(RentalItem):
@@ -116,6 +118,18 @@ class CheckResult(BaseModel):
     balance: int
     deposit_refunded: bool | None
     newly_missing: list[str]
+
+
+class ReviewCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=500)
+
+
+class ReviewResult(BaseModel):
+    rating_avg: float
+    rating_count: int
 
 
 def get_active_gear(db: Session, gear_id: int, lock: bool = False) -> Gear:
@@ -217,6 +231,11 @@ def build_items(db: Session, rows) -> list[RentalItem]:
     ).all():
         checks[(check.rental_id, check.check_type)] = check
 
+    ratings: dict[int, int] = {
+        review.rental_id: review.rating
+        for review in db.scalars(select(Review).where(Review.rental_id.in_(rental_ids))).all()
+    }
+
     items = []
     for rental, gear, owner in rows:
         after = checks.get((rental.id, "after"))
@@ -238,6 +257,7 @@ def build_items(db: Session, rows) -> list[RentalItem]:
                 has_before=(rental.id, "before") in checks,
                 has_after=after is not None,
                 after_condition=after.condition if after else None,
+                review_rating=ratings.get(rental.id),
             )
         )
     return items
@@ -390,3 +410,43 @@ def submit_condition_check(
         deposit_refunded=deposit_refunded,
         newly_missing=newly_missing,
     )
+
+
+@router.post("/{rental_id}/review", response_model=ReviewResult, status_code=201)
+def submit_review(
+    rental_id: int,
+    payload: ReviewCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_verified),
+):
+    # Kunci baris sewa supaya klik ganda tidak membuat dua ulasan.
+    rental = db.scalars(
+        select(Rental).where(Rental.id == rental_id).with_for_update()
+    ).first()
+    if rental is None or rental.renter_id != user.id:
+        raise HTTPException(status_code=404, detail="Sewa tidak ditemukan")
+    if rental.status != "completed":
+        raise HTTPException(
+            status_code=400, detail="Ulasan hanya bisa diberikan setelah sewa selesai"
+        )
+    if db.scalars(select(Review.id).where(Review.rental_id == rental.id)).first() is not None:
+        raise HTTPException(status_code=409, detail="Kamu sudah memberi ulasan untuk sewa ini")
+
+    gear = db.scalars(select(Gear).where(Gear.id == rental.gear_id).with_for_update()).first()
+    db.add(
+        Review(
+            rental_id=rental.id,
+            gear_id=gear.id,
+            reviewer_id=user.id,
+            rating=payload.rating,
+            comment=payload.comment,
+        )
+    )
+
+    # Lanjutkan rata-rata yang sudah ada (termasuk rating awal dari data seed).
+    total = gear.rating_avg * gear.rating_count + payload.rating
+    gear.rating_count += 1
+    gear.rating_avg = round(total / gear.rating_count, 2)
+
+    db.commit()
+    return ReviewResult(rating_avg=gear.rating_avg, rating_count=gear.rating_count)
