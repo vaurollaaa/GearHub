@@ -7,8 +7,9 @@ import { useApi } from '../lib/useApi'
 
 const TABS = [
   { key: 'all', label: 'Semua' },
-  { key: 'active', label: 'Aktif' },
   { key: 'pending', label: 'Menunggu' },
+  { key: 'active', label: 'Aktif' },
+  { key: 'completed', label: 'Selesai' },
 ]
 
 const STATUS = {
@@ -107,7 +108,7 @@ export default function ActivityPage() {
     <div className="mx-auto max-w-3xl px-5 pb-10 pt-6">
       <h1 className="text-2xl font-bold">Aktivitas</h1>
 
-      <div role="tablist" className="mt-4 flex gap-2">
+      <div role="tablist" className="mt-4 flex gap-2 overflow-x-auto">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -115,7 +116,7 @@ export default function ActivityPage() {
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-base font-medium ${
+            className={`shrink-0 rounded-full px-4 py-1.5 text-base font-medium ${
               tab === t.key ? 'bg-neutral-200 text-black' : 'text-neutral-500'
             }`}
           >
