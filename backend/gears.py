@@ -258,7 +258,7 @@ def gear_reviews(
     stmt = (
         select(Review, User)
         .join(User, User.id == Review.reviewer_id)
-        .where(Review.gear_id == gear_id)
+        .where(Review.gear_id == gear_id, Review.target == "gear")
         .order_by(Review.id.desc())
         .limit(50)
     )

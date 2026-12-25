@@ -14,9 +14,9 @@ import PaymentPage from './pages/PaymentPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import RentRequestPage from './pages/RentRequestPage'
-import ReviewPage from './pages/ReviewPage'
 import SearchPage from './pages/SearchPage'
 import VerificationPage from './pages/VerificationPage'
+import WalletPage from './pages/WalletPage'
 
 function App() {
   return (
@@ -38,6 +38,7 @@ function App() {
           <Route element={<RequireVerified />}>
             <Route path="/gear-saya" element={<MyGearsPage />} />
             <Route path="/aktivitas" element={<ActivityPage />} />
+            <Route path="/saldo" element={<WalletPage />} />
           </Route>
         </Route>
 
@@ -46,7 +47,6 @@ function App() {
           <Route path="/gear/:id/sewa" element={<RentRequestPage />} />
           <Route path="/gear/:id/bayar" element={<PaymentPage />} />
           <Route path="/aktivitas/:id/cek" element={<ConditionCheckPage />} />
-          <Route path="/aktivitas/:id/ulasan" element={<ReviewPage />} />
         </Route>
         <Route path="/gear/:id" element={<DetailPage />} />
         <Route path="/verifikasi" element={<VerificationPage />} />

@@ -1,18 +1,58 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeftIcon, CheckIcon, XIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
 import { formatRupiah } from '../lib/format'
+import {
+  CONDITIONS,
+  PIN_LENGTH,
+  deductionLines,
+  sanitizePin,
+  settleDeposit,
+} from '../lib/rentalUi'
 import { uploadPhoto } from '../lib/uploadPhotos'
 import { useApi } from '../lib/useApi'
 
-const MAX_PHOTOS = 6
+const MAX_PHOTOS = 5
+
+function DepositEstimate({ condition, settlement }) {
+  const disputed = settlement.status === 'DISPUTED'
+  const text = disputed ? 'text-red-900' : 'text-neutral-700'
+  const lines = deductionLines(condition, settlement, formatRupiah)
+  const refund = settlement.deposit - settlement.deduction
+  const row = (label, value, strong) => (
+    <div className={`flex justify-between text-sm ${disputed ? 'text-red-900' : ''}`}>
+      <span>{label}</span>
+      <span className={strong ? 'font-bold' : 'font-medium'}>{value}</span>
+    </div>
+  )
+
+  return (
+    <div className={`flex flex-col gap-1.5 rounded-xl p-4 ${disputed ? 'bg-red-100' : 'bg-neutral-100'}`}>
+      <h2 className={`text-base font-bold ${disputed ? 'text-red-900' : ''}`}>Estimasi deposit</h2>
+      {row('Deposit ditahan sejak pembayaran', formatRupiah(settlement.deposit))}
+      {lines.map((line) => (
+        <p key={line} className={`text-xs ${text}`}>
+          {line}
+        </p>
+      ))}
+      {row('Potongan', `-${formatRupiah(settlement.deduction)}`)}
+      <hr className={disputed ? 'border-red-300' : 'border-neutral-300'} />
+      {row('Kembali ke Saldo GearHub', formatRupiah(refund), true)}
+      {(settlement.missing.length > 0 || disputed) && (
+        <p className={`text-xs ${text}`}>
+          {disputed
+            ? 'Status sewa akan masuk Sengketa. Pemilik akan menghubungi kamu.'
+            : 'Pemilik akan menghubungi kamu terkait kelengkapan yang kurang.'}
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function ConditionCheckPage() {
   const { id } = useParams()
-  const [params] = useSearchParams()
-  const type = params.get('tipe') === 'after' ? 'after' : 'before'
   const navigate = useNavigate()
   const { token, updateUser } = useAuth()
   const { data: rental, loading, error: loadError } = useApi(`/rentals/${id}`)
@@ -20,18 +60,19 @@ export default function ConditionCheckPage() {
   const fileRef = useRef(null)
   const [photos, setPhotos] = useState([])
   const [uploading, setUploading] = useState(false)
-  const [newMissing, setNewMissing] = useState([])
+  const [unchecked, setUnchecked] = useState([])
   const [condition, setCondition] = useState('baik')
   const [notes, setNotes] = useState('')
+  const [pin, setPin] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState(null)
+  const [done, setDone] = useState(null) // { wasReturn, message }
 
   if (loading) return <p className="p-6 text-neutral-600">Memuat...</p>
   if (loadError) return <p className="p-6 text-red-700">{loadError}</p>
 
-  const expectedStatus = type === 'before' ? 'pending' : 'active'
-  if (!done && rental.status !== expectedStatus) {
+  const isReturn = rental.status === 'active'
+  if (!done && rental.status !== 'pending' && !isReturn) {
     return (
       <div className="p-6">
         <p className="text-neutral-700">Cek kondisi ini sudah tidak tersedia untuk sewa tersebut.</p>
@@ -42,12 +83,12 @@ export default function ConditionCheckPage() {
     )
   }
 
-  // Saat pengembalian, barang yang sudah tidak ada sejak pickup tidak bisa diubah
-  // dan tidak dihitung sebagai kelengkapan hilang.
-  const alreadyMissing = type === 'after' ? rental.before_missing : []
-  const allMissing = [...alreadyMissing, ...newMissing]
-  const damaged = condition === 'ada_kerusakan'
-  const depositAtRisk = type === 'after' && (damaged || newMissing.length > 0)
+  const items = rental.gear_items
+  const coreItem = rental.core_item
+  const missing = items.filter((name) => unchecked.includes(name))
+  const settlement = settleDeposit(condition, items, missing)
+  const requiresPin = !isReturn
+  const canConfirm = photos.length > 0 && (!requiresPin || pin.length === PIN_LENGTH)
 
   async function handleFiles(event) {
     const files = Array.from(event.target.files ?? []).slice(0, MAX_PHOTOS - photos.length)
@@ -57,7 +98,7 @@ export default function ConditionCheckPage() {
     setUploading(true)
     try {
       const urls = await Promise.all(files.map(uploadPhoto))
-      setPhotos((prev) => [...prev, ...urls])
+      setPhotos((prev) => [...prev, ...urls].slice(0, MAX_PHOTOS))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -65,33 +106,30 @@ export default function ConditionCheckPage() {
     }
   }
 
-  function toggleMissing(name) {
-    setNewMissing((prev) =>
-      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name],
-    )
+  function toggleItem(name) {
+    setUnchecked((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
   }
 
   async function handleSubmit() {
     setError('')
-    if (photos.length === 0) {
-      setError('Unggah minimal 1 foto kondisi gear')
-      return
-    }
     setSubmitting(true)
     try {
-      const data = await apiRequest(`/rentals/${id}/check`, {
-        method: 'POST',
-        token,
-        body: {
-          check_type: type,
-          condition,
-          notes,
-          missing_items: allMissing,
-          photo_urls: photos,
-        },
-      })
-      updateUser((prev) => ({ ...prev, balance: data.balance }))
-      setDone(data)
+      if (isReturn) {
+        const data = await apiRequest(`/rentals/${id}/return`, {
+          method: 'POST',
+          token,
+          body: { condition, notes, missing_items: missing, photo_urls: photos },
+        })
+        updateUser((prev) => ({ ...prev, balance: data.balance }))
+        setDone({ wasReturn: true, message: data.message })
+      } else {
+        const data = await apiRequest(`/rentals/${id}/pickup`, {
+          method: 'POST',
+          token,
+          body: { pickup_code: pin, photo_urls: photos, condition, notes, missing_items: missing },
+        })
+        setDone({ wasReturn: false, message: data.message })
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -100,31 +138,19 @@ export default function ConditionCheckPage() {
   }
 
   if (done) {
-    let message = 'Sewa kamu sekarang berstatus Sedang disewa. Jangan lupa kembalikan sesuai jadwal.'
-    if (type === 'after') {
-      if (done.deposit_refunded) {
-        message = `Deposit ${formatRupiah(rental.deposit_amount)} sudah dikembalikan ke Saldo GearHub kamu.`
-      } else if (done.newly_missing.length > 0) {
-        message = `Deposit ditahan dan diberikan ke pemilik karena kelengkapan tidak lengkap: ${done.newly_missing.join(', ')}.`
-      } else {
-        message = 'Karena ada kerusakan, deposit ditahan dan diberikan ke pemilik gear.'
-      }
-    }
-
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-green-600 text-white">
-          <CheckIcon className="size-8" />
+      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
+        <span className="flex size-[72px] items-center justify-center rounded-full bg-green-600 text-white">
+          <CheckIcon className="size-10" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold">
-          {type === 'before' ? 'Kondisi awal tercatat' : 'Gear sudah dikembalikan'}
+        <h1 className="mt-6 text-2xl font-bold">
+          {done.wasReturn ? 'Pengembalian berhasil dicatat' : 'Kondisi awal tercatat'}
         </h1>
-        <p className="mt-2 text-neutral-700">{message}</p>
-        <p className="mt-2 text-xs text-neutral-500">Semua transaksi ini simulasi.</p>
+        <p className="mt-3 whitespace-pre-line text-neutral-600">{done.message}</p>
         <button
           type="button"
           onClick={() => navigate('/aktivitas', { replace: true })}
-          className="mt-6 w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black"
+          className="mt-8 h-[52px] w-full rounded-xl bg-brand-yellow text-lg font-semibold text-black"
         >
           Kembali ke Aktivitas
         </button>
@@ -133,158 +159,169 @@ export default function ConditionCheckPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pb-8 pt-6">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
+    <div className="mx-auto flex min-h-screen max-w-xl flex-col">
+      <header className="flex items-center gap-1 px-2 py-2">
         <Link
           to="/aktivitas"
           aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
+          className="flex size-12 items-center justify-center rounded-full hover:bg-neutral-100"
         >
           <ArrowLeftIcon />
         </Link>
-        <h1 className="text-2xl font-bold">Cek kondisi</h1>
-      </header>
-
-      <p className="mt-4 font-semibold">{rental.gear_name}</p>
-      <p className="text-sm text-neutral-600">
-        {type === 'before'
-          ? 'Cek gear saat kamu mengambilnya dari pemilik.'
-          : 'Cek gear sebelum kamu mengembalikannya ke pemilik.'}
-      </p>
-
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Foto gear</h2>
-        <div className="mt-3 grid grid-cols-3 gap-3">
-          {photos.map((url) => (
-            <div key={url} className="relative aspect-square overflow-hidden rounded-xl bg-neutral-200">
-              <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
-              <button
-                type="button"
-                aria-label="Hapus foto"
-                onClick={() => setPhotos((prev) => prev.filter((u) => u !== url))}
-                className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
-              >
-                <XIcon className="size-4" />
-              </button>
-            </div>
-          ))}
-          {photos.length < MAX_PHOTOS && (
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-              className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-neutral-400 text-sm text-neutral-600 disabled:opacity-50"
-            >
-              {uploading ? 'Mengunggah...' : '+ Foto'}
-            </button>
-          )}
+        <div>
+          <h1 className="text-xl font-bold">Cek kondisi</h1>
+          <p className="text-xs text-neutral-600">
+            {isReturn
+              ? 'Cek kelengkapan dan kondisi sebelum dikembalikan'
+              : 'Pastikan kondisi gear sesuai sebelum dibawa'}
+          </p>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handleFiles}
-          className="hidden"
-        />
-        <p className="mt-2 text-xs text-neutral-500">Minimal 1 foto, maksimal {MAX_PHOTOS}.</p>
-      </section>
+      </header>
+      <hr className="mx-5 border-neutral-300" />
 
-      {rental.gear_items.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-lg font-semibold">Kelengkapan</h2>
-          <p className="text-xs text-neutral-500">Hilangkan centang untuk barang yang tidak ada.</p>
-          <ul className="mt-3 flex flex-col gap-2">
-            {rental.gear_items.map((name) => {
-              const wasMissing = alreadyMissing.includes(name)
-              return (
-                <li key={name}>
-                  <label
-                    className={`flex items-center gap-3 ${
-                      wasMissing ? 'cursor-not-allowed text-neutral-400' : 'cursor-pointer'
-                    }`}
-                  >
+      <div className="flex flex-col gap-5 px-5 py-4">
+        <section className="flex flex-col gap-3 pb-1">
+          <h2 className="text-base font-bold">Foto kondisi</h2>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => !uploading && photos.length < MAX_PHOTOS && fileRef.current?.click()}
+            onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
+            className="flex h-[140px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-neutral-500 bg-neutral-100"
+          >
+            {photos.length === 0 ? (
+              <div className="flex flex-col items-center gap-1.5 text-neutral-500">
+                <svg viewBox="0 0 24 24" className="size-10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5H7zM12 16V10M9 12.5l3-3 3 3" />
+                </svg>
+                <span className="text-sm font-medium">{uploading ? 'Mengunggah...' : 'Tambahkan foto'}</span>
+              </div>
+            ) : (
+              <div className="flex h-full w-full gap-2 overflow-x-auto p-3">
+                {photos.map((url) => (
+                  <div key={url} className="relative aspect-square h-full shrink-0 overflow-hidden rounded-lg bg-white">
+                    <img src={url} alt="" className="size-full object-cover" />
+                    <button
+                      type="button"
+                      aria-label="Hapus foto"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setPhotos((prev) => prev.filter((u) => u !== url))
+                      }}
+                      className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
+                    >
+                      <XIcon className="size-4" />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < MAX_PHOTOS && (
+                  <div className="flex aspect-square h-full shrink-0 items-center justify-center rounded-lg border border-dashed border-neutral-400 text-sm text-neutral-500">
+                    {uploading ? '...' : '+ Foto'}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
+        </section>
+
+        <section className="flex flex-col gap-1">
+          <h2 className="text-base font-bold">Kelengkapan</h2>
+          {items.length === 0 ? (
+            <p className="text-sm text-neutral-600">Tidak ada data kelengkapan khusus</p>
+          ) : (
+            <>
+              {isReturn && (
+                <p className="text-xs text-neutral-600">Hapus centang pada item yang tidak dikembalikan</p>
+              )}
+              {items.map((name) => {
+                const checked = !unchecked.includes(name)
+                return (
+                  <label key={name} className="flex cursor-pointer items-center gap-2.5 py-1">
                     <input
                       type="checkbox"
-                      checked={!wasMissing && !newMissing.includes(name)}
-                      disabled={wasMissing}
-                      onChange={() => toggleMissing(name)}
-                      className="size-4 accent-brand-blue"
+                      checked={checked}
+                      onChange={() => toggleItem(name)}
+                      className="size-[18px] accent-brand-blue"
                     />
-                    <span>
-                      {name}
-                      {wasMissing && <span className="ml-2 text-xs">(tidak ada sejak pickup)</span>}
+                    <span className={`text-sm ${checked ? '' : 'text-neutral-600 line-through'}`}>
+                      {name === coreItem ? `${name} (item utama)` : name}
                     </span>
                   </label>
-                </li>
-              )
-            })}
-          </ul>
+                )
+              })}
+            </>
+          )}
         </section>
-      )}
 
-      <fieldset className="mt-6">
-        <legend className="text-lg font-semibold">Kondisi</legend>
-        <div className="mt-3 flex gap-6">
-          {[
-            { value: 'baik', label: 'Baik' },
-            { value: 'ada_kerusakan', label: 'Ada kerusakan' },
-          ].map((opt) => (
-            <label key={opt.value} className="flex cursor-pointer items-center gap-2">
+        <section className="flex flex-col gap-1">
+          <h2 className="text-base font-bold">Kondisi</h2>
+          {CONDITIONS.map((opt) => (
+            <label key={opt.value} className="flex cursor-pointer items-center gap-2.5 py-[3px]">
               <input
                 type="radio"
                 name="condition"
-                value={opt.value}
                 checked={condition === opt.value}
                 onChange={() => setCondition(opt.value)}
                 className="size-4 accent-brand-blue"
               />
-              {opt.label}
+              <span>
+                <span className="block text-sm">{opt.label}</span>
+                <span className="block text-xs text-neutral-600">{opt.hint}</span>
+              </span>
             </label>
           ))}
+        </section>
+
+        {isReturn && <DepositEstimate condition={condition} settlement={settlement} />}
+
+        {requiresPin && (
+          <section className="flex flex-col gap-2">
+            <h2 className="text-base font-bold">Kode serah-terima (6 digit)</h2>
+            <p className="text-xs text-neutral-600">
+              Minta kode 6 digit dari pemilik saat serah-terima gear untuk membuktikan pengambilan dua
+              arah.
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={pin}
+              onChange={(e) => setPin(sanitizePin(e.target.value))}
+              placeholder="Contoh: 482915"
+              className="w-full rounded-xl border border-neutral-400 bg-neutral-100 px-4 py-3.5 focus:border-brand-blue focus:outline-none"
+            />
+          </section>
+        )}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-bold">Catatan (opsional)</h2>
+          <textarea
+            value={notes}
+            maxLength={800}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Ada sedikit goresan di bagian..."
+            className="h-[140px] w-full rounded-xl border border-neutral-400 bg-neutral-100 p-4 text-sm focus:border-brand-blue focus:outline-none"
+          />
+        </section>
+      </div>
+
+      <div className="sticky bottom-0 mt-auto bg-white">
+        {error && (
+          <p role="alert" className="px-5 py-1 text-xs text-red-700">
+            {error}
+          </p>
+        )}
+        <div className="px-5 py-3">
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!canConfirm || submitting || uploading}
+            className="h-[52px] w-full rounded-xl bg-brand-yellow font-semibold text-black disabled:opacity-60"
+          >
+            {submitting ? 'Menyimpan...' : isReturn ? 'Konfirmasi pengembalian' : 'Konfirmasi kondisi'}
+          </button>
         </div>
-      </fieldset>
-
-      {depositAtRisk && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
-          {damaged && newMissing.length > 0
-            ? 'Ada kerusakan dan kelengkapan yang tidak ada. '
-            : damaged
-              ? 'Ada kerusakan. '
-              : 'Ada kelengkapan yang tidak ada. '}
-          Deposit {formatRupiah(rental.deposit_amount)} akan ditahan dan diberikan ke pemilik gear.
-        </p>
-      )}
-
-      <section className="mt-6">
-        <label htmlFor="notes" className="text-lg font-semibold">
-          Catatan <span className="text-sm font-normal text-neutral-500">(opsional)</span>
-        </label>
-        <textarea
-          id="notes"
-          rows={3}
-          maxLength={800}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className="mt-2 w-full rounded-lg border border-neutral-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
-        />
-      </section>
-
-      {error && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-auto pt-8">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={submitting || uploading}
-          className="w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black disabled:opacity-50"
-        >
-          {submitting ? 'Menyimpan...' : 'Konfirmasi kondisi'}
-        </button>
       </div>
     </div>
   )

@@ -1,17 +1,83 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import AvailabilityCalendar from '../components/AvailabilityCalendar'
+import DatePickerDialog from '../components/DatePickerDialog'
 import { ArrowLeftIcon, PinIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
-import { addDays, diffDays, formatDayLong } from '../lib/dates'
 import { formatRupiah, todayISO } from '../lib/format'
+import {
+  MAX_RENTAL_DAYS,
+  daysBetween,
+  formatFieldDate,
+  formatShortDate,
+  isPickupSelectable,
+  isReturnSelectable,
+  normalizeBookings,
+  returnLimit,
+  validatePhone,
+  validatePickup,
+  validateReturn,
+} from '../lib/rentDates'
 import { useApi } from '../lib/useApi'
 
-function Row({ label, value }) {
+function CalendarIcon({ className }) {
   return (
-    <div className="flex justify-between py-1 text-sm">
-      <span className="text-neutral-700">{label}</span>
-      <span className="text-black">{value}</span>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  )
+}
+
+function InfoIcon({ className }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.5h.01" />
+    </svg>
+  )
+}
+
+function DateField({ label, value, error, onClick }) {
+  return (
+    <div>
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-2 py-2 text-left">
+        <CalendarIcon className={`size-7 shrink-0 ${error ? 'text-red-700' : 'text-black'}`} />
+        <span>
+          <span className="block text-sm text-neutral-600">{label}</span>
+          <span className={`block text-base font-medium ${value ? 'text-black' : 'text-neutral-400'}`}>
+            {value ? formatFieldDate(value) : 'Pilih tanggal'}
+          </span>
+        </span>
+      </button>
+      <div className={error ? 'h-0.5 bg-red-700' : 'h-px bg-neutral-500'} />
+      {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+    </div>
+  )
+}
+
+function SummaryRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-base">{label}</span>
+      <span className="text-base">{value}</span>
     </div>
   )
 }
@@ -21,10 +87,13 @@ export default function RentRequestPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { data: gear, loading, error } = useApi(`/gears/${id}`)
-  const { data: bookings } = useApi(`/gears/${id}/bookings`)
+  const { data: rawBookings } = useApi(`/gears/${id}/bookings`)
   const [pickup, setPickup] = useState('')
   const [ret, setRet] = useState('')
-  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [touched, setTouched] = useState({ pickup: false, ret: false, phone: false })
+  const [submitted, setSubmitted] = useState(false)
+  const [picker, setPicker] = useState(null) // 'pickup' | 'return' | null
 
   const datesReady = Boolean(pickup && ret && ret > pickup)
   const {
@@ -41,148 +110,221 @@ export default function RentRequestPage() {
   if (error) return <p className="p-6 text-red-700">{error}</p>
 
   const today = todayISO()
-  const minPickup = gear.available_from && gear.available_from > today ? gear.available_from : today
-  const maxDate = gear.available_until ?? undefined
+  const bookings = normalizeBookings(rawBookings)
   const isOwner = gear.owner.id === user.id
+  const depositTooLow = quote ? user.balance < quote.deposit_amount : false
 
-  function handlePickup(value) {
+  const pickupError = touched.pickup || submitted ? validatePickup(pickup, today) : null
+  const returnError =
+    touched.ret || submitted ? validateReturn(gear, bookings, pickup, ret) : null
+  const phoneError = touched.phone || submitted ? validatePhone(phone) : null
+  const formValid =
+    !validatePickup(pickup, today) &&
+    !validateReturn(gear, bookings, pickup, ret) &&
+    !validatePhone(phone)
+
+  const duration = datesReady ? daysBetween(pickup, ret) : null
+
+  function handlePickupSelected(value) {
     setPickup(value)
-    if (ret && ret <= value) setRet('')
+    setTouched((t) => ({ ...t, pickup: true }))
+    // Kosongkan return bila tidak lagi valid untuk pickup yang baru.
+    if (ret && !isReturnSelectable(gear, bookings, value, ret)) {
+      setRet('')
+      setTouched((t) => ({ ...t, ret: false }))
+    }
+    setPicker(null)
   }
 
-  const dateInput =
-    'w-full border-b border-neutral-400 bg-transparent py-2 text-sm focus:border-brand-blue focus:outline-none'
+  function handleReturnSelected(value) {
+    setRet(value)
+    setTouched((t) => ({ ...t, ret: true }))
+    setPicker(null)
+  }
+
+  function handlePhoneChange(value) {
+    setPhone(value.replace(/\D/g, '').slice(0, 13))
+    setTouched((t) => ({ ...t, phone: true }))
+  }
+
+  function handleSubmit() {
+    setSubmitted(true)
+    if (!formValid || !quote || depositTooLow) return
+    navigate(`/gear/${id}/bayar?start=${pickup}&end=${ret}`)
+  }
+
+  let returnInfo = ''
+  if (picker === 'return' && pickup) {
+    const limit = returnLimit(gear, bookings, pickup)
+    if (limit.blockedBy) {
+      returnInfo = `Return maksimal ${formatShortDate(limit.maxDate)}. Gear sudah disewa orang lain mulai ${formatShortDate(limit.blockedBy)}.`
+    } else if (limit.maxDate) {
+      returnInfo = `Return maksimal ${formatShortDate(limit.maxDate)} (batas tanggal tersedia).`
+    }
+    returnInfo += ` Durasi sewa maksimal ${MAX_RENTAL_DAYS} hari.`
+  }
+
+  const availableRange = `${gear.available_from ? formatShortDate(gear.available_from) : 'sekarang'} \u2013 ${
+    gear.available_until ? formatShortDate(gear.available_until) : 'tanpa batas'
+  }`
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pb-8 pt-6">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
+    <div className="mx-auto flex min-h-screen max-w-xl flex-col pb-4">
+      <header className="flex items-center gap-1 px-2 pb-2 pt-2">
         <Link
           to={`/gear/${id}`}
           aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
+          className="flex size-12 items-center justify-center rounded-full hover:bg-neutral-100"
         >
           <ArrowLeftIcon />
         </Link>
-        <h1 className="text-2xl font-bold">Ajukan sewa</h1>
+        <h1 className="pl-1 text-[22px] font-bold">Ajukan sewa</h1>
       </header>
+      <div className="mx-5 h-px bg-neutral-300" />
 
-      <div className="mt-5 flex items-center gap-4">
-        <span className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-neutral-200">
-          <img src={gear.images[0]} alt="" className="size-full object-contain p-2" />
-        </span>
-        <div>
-          <p className="font-semibold">{gear.name}</p>
-          <p className="text-sm text-neutral-700">{formatRupiah(gear.price_per_day)}/hari</p>
-          <p className="mt-1 flex items-center gap-1 text-sm text-neutral-700">
-            <PinIcon className="size-4" />
-            {gear.pickup_location}
-          </p>
+      <div className="flex flex-1 flex-col gap-6 px-4 py-4">
+        <div className="flex items-center gap-4">
+          <div className="flex size-[100px] shrink-0 items-center justify-center">
+            <img src={gear.images[0]} alt={gear.name} className="size-full object-contain" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-base font-medium">{gear.name}</p>
+            <p className="text-base">{formatRupiah(gear.price_per_day)}/hari</p>
+            <p className="flex items-center gap-1 text-sm">
+              <PinIcon className="size-[18px]" />
+              {gear.pickup_location}
+            </p>
+          </div>
         </div>
-      </div>
 
-      {isOwner ? (
-        <p className="mt-8 rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
-          Ini gear milikmu, jadi tidak bisa kamu sewa sendiri.
-        </p>
-      ) : (
-        <>
-          <section className="mt-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Pilih tanggal</h2>
-              <button
-                type="button"
-                onClick={() => setCalendarOpen(true)}
-                className="text-sm text-neutral-700 underline"
-              >
-                Cek ketersediaan
-              </button>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="pickup" className="text-xs text-neutral-500">
-                  Pickup
-                </label>
-                <input
-                  id="pickup"
-                  type="date"
-                  min={minPickup}
-                  max={maxDate}
+        {isOwner ? (
+          <p className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
+            Ini gear milikmu, jadi tidak bisa kamu sewa sendiri.
+          </p>
+        ) : (
+          <>
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[22px] font-medium">Pilih tanggal</h2>
+              <p className="text-sm text-neutral-600">Tersedia disewa: {availableRange}</p>
+              <div className="grid grid-cols-2 items-start gap-4">
+                <DateField
+                  label="Pickup"
                   value={pickup}
-                  onChange={(e) => handlePickup(e.target.value)}
-                  className={dateInput}
+                  error={pickupError}
+                  onClick={() => setPicker('pickup')}
                 />
-                {pickup && <p className="mt-1 text-xs text-neutral-600">{formatDayLong(pickup)}</p>}
+                <DateField
+                  label="Return"
+                  value={ret}
+                  error={returnError}
+                  onClick={() => pickup && setPicker('return')}
+                />
               </div>
+              {duration !== null && (
+                <p className="text-sm text-neutral-600">Durasi sewa: {duration} hari</p>
+              )}
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[22px] font-medium">Kontak</h2>
               <div>
-                <label htmlFor="return" className="text-xs text-neutral-500">
-                  Return
+                <label htmlFor="phone" className="block text-base font-medium">
+                  Nomor telepon
                 </label>
                 <input
-                  id="return"
-                  type="date"
-                  min={pickup ? addDays(pickup, 1) : minPickup}
-                  max={maxDate}
-                  value={ret}
-                  onChange={(e) => setRet(e.target.value)}
-                  className={dateInput}
+                  id="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  placeholder="08xxxxxxxxxx"
+                  value={phone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                  className={`w-full border-b bg-transparent py-2 text-base focus:outline-none ${
+                    phoneError
+                      ? 'border-b-2 border-red-700'
+                      : 'border-neutral-500 focus:border-b-2 focus:border-brand-blue'
+                  }`}
                 />
-                {ret && <p className="mt-1 text-xs text-neutral-600">{formatDayLong(ret)}</p>}
+                {phoneError && <p className="mt-1 text-xs text-red-700">{phoneError}</p>}
               </div>
-            </div>
-            {datesReady && (
-              <p className="mt-2 text-xs text-neutral-600">
-                Durasi sewa: {diffDays(pickup, ret)} hari
-              </p>
-            )}
-          </section>
+            </section>
 
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold">Ringkasan pembayaran</h2>
-            <div className="mt-2">
-              <Row label="Harga" value={formatRupiah(gear.price_per_day)} />
-              <Row label="Durasi" value={quote ? `${quote.days} hari` : '-'} />
-              <Row
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[22px] font-medium">Ringkasan pembayaran</h2>
+              <SummaryRow label="Harga" value={formatRupiah(gear.price_per_day)} />
+              <SummaryRow label="Durasi" value={quote ? `${quote.days} hari` : '-'} />
+              <SummaryRow
                 label="Biaya layanan"
                 value={quote ? formatRupiah(quote.service_fee) : '-'}
               />
-              <Row
+              <SummaryRow
                 label="Deposit jaminan"
                 value={quote ? formatRupiah(quote.deposit_amount) : '-'}
               />
-            </div>
-            <p className="mt-2 text-xs text-neutral-500">
-              Deposit akan dikembalikan ke Saldo GearHub maksimal 1x24 jam setelah checkout, jika
-              kondisi gear sesuai saat pengambilan.
-            </p>
-            {quoteError && (
-              <p role="alert" className="mt-3 text-sm font-medium text-red-700">
-                {quoteError}
-              </p>
-            )}
-          </section>
-        </>
-      )}
+              <SummaryRow label="Saldo GearHub kamu" value={formatRupiah(user.balance)} />
+              <div className="flex items-start gap-3">
+                <InfoIcon className="size-6 shrink-0 text-neutral-600" />
+                <p className="text-xs text-neutral-600">
+                  Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai.
+                  Deposit kembali ke saldo jika gear dikembalikan dalam kondisi baik dan lengkap
+                  seperti saat pengambilan.
+                </p>
+              </div>
+              {depositTooLow && (
+                <p role="alert" className="text-sm font-medium text-red-700">
+                  Saldo GearHub kamu kurang dari deposit {formatRupiah(quote.deposit_amount)}, jadi
+                  sewa belum bisa dibayar.
+                </p>
+              )}
+              {quoteError && (
+                <p role="alert" className="text-sm font-medium text-red-700">
+                  {quoteError}
+                </p>
+              )}
+            </section>
+          </>
+        )}
+      </div>
 
-      <div className="mt-auto pt-8">
-        <div className="flex items-center justify-between border-t border-neutral-200 py-4 font-semibold">
-          <span>Total</span>
-          <span>{quote ? formatRupiah(quote.total_amount) : '-'}</span>
+      <div className="px-4">
+        <div className="h-0.5 bg-neutral-200" />
+        <div className="flex items-center justify-between py-3">
+          <span className="text-2xl">Total</span>
+          <span className="text-2xl">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
         </div>
         <button
           type="button"
-          disabled={isOwner || !quote || quoteLoading}
-          onClick={() => navigate(`/gear/${id}/bayar?start=${pickup}&end=${ret}`)}
-          className="w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black disabled:opacity-50"
+          disabled={isOwner || !phone || quoteLoading || depositTooLow}
+          onClick={handleSubmit}
+          className="h-[52px] w-full rounded-xl bg-brand-yellow text-base font-semibold text-black disabled:opacity-60"
         >
           Lanjut
         </button>
       </div>
 
-      {calendarOpen && (
-        <AvailabilityCalendar
-          gear={gear}
-          bookings={bookings ?? []}
-          onClose={() => setCalendarOpen(false)}
+      {picker === 'pickup' && (
+        <DatePickerDialog
+          title="Pilih tanggal pickup"
+          info="Tanggal abu-abu sudah disewa, di luar jadwal, atau tidak bisa dipakai minimal 1 hari."
+          value={pickup || null}
+          initialMonth={pickup || gear.available_from || today}
+          today={today}
+          isSelectable={(iso) => isPickupSelectable(gear, bookings, iso, today)}
+          onConfirm={handlePickupSelected}
+          onClose={() => setPicker(null)}
+        />
+      )}
+      {picker === 'return' && pickup && (
+        <DatePickerDialog
+          title="Pilih tanggal return"
+          info={returnInfo}
+          value={ret || null}
+          initialMonth={ret || pickup}
+          today={today}
+          isSelectable={(iso) => isReturnSelectable(gear, bookings, pickup, iso)}
+          onConfirm={handleReturnSelected}
+          onClose={() => setPicker(null)}
         />
       )}
     </div>

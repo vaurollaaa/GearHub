@@ -65,6 +65,11 @@ export default function ProfilePage() {
         <p className="mt-1 text-sm text-neutral-600">
           Saldo GearHub: <span className="font-semibold text-black">{formatRupiah(user.balance)}</span>
         </p>
+        {verified && (
+          <Link to="/saldo" className="mt-1 text-sm font-semibold text-brand-blue underline">
+            Lihat riwayat saldo
+          </Link>
+        )}
       </div>
 
       {justVerified && (

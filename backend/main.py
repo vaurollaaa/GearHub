@@ -7,6 +7,7 @@ from database import engine
 from gears import router as gears_router
 from rentals import router as rentals_router
 from verification import router as verification_router
+from wallet import router as wallet_router
 
 app = FastAPI(title="GearHub API")
 
@@ -24,6 +25,7 @@ app.include_router(auth_router)
 app.include_router(gears_router)
 app.include_router(verification_router)
 app.include_router(rentals_router)
+app.include_router(wallet_router)
 
 
 @app.get("/health")
