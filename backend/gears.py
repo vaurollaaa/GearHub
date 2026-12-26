@@ -86,8 +86,10 @@ class GearCreate(BaseModel):
     category: str
     summary: str = Field(min_length=10, max_length=2000)
     condition: str
-    price_per_day: int = Field(ge=1000, le=10_000_000)
+    price_per_day: int = Field(ge=10_000, le=1_000_000)
     pickup_location: str = Field(min_length=3, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     available_from: date
     available_until: date
     image_urls: list[str] = Field(min_length=1, max_length=8)
@@ -234,6 +236,8 @@ def create_gear(
         condition=payload.condition,
         price_per_day=payload.price_per_day,
         pickup_location=payload.pickup_location,
+        latitude=payload.latitude if payload.longitude is not None else None,
+        longitude=payload.longitude if payload.latitude is not None else None,
         available_from=payload.available_from,
         available_until=payload.available_until,
     )

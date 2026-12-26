@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { PinIcon } from './icons'
 import BottomSheet from './BottomSheet'
+import GearHubMap from './GearHubMap'
 import { requestGps, setArea, setGps, useLocationPref } from '../lib/locationPref'
 import {
   AREA_NAMES,
+  areaCoordinate,
   COVERAGE_KM,
   DEFAULT_AREA,
   isWithinCoverage,
@@ -63,6 +65,13 @@ export default function LocationDialog({ onClose }) {
         </button>
       }
     >
+      <GearHubMap
+        center={gps ?? areaCoordinate(selected)}
+        markerTitle={gps ? 'Lokasi kamu' : selected}
+        accuracyMeters={gps ? (accuracy ?? 0) : 0}
+        className="mb-4 h-56 w-full"
+      />
+
       <button
         type="button"
         onClick={useMyLocation}

@@ -1,26 +1,25 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
+import BottomSheet from '../components/BottomSheet'
 import FlowShell from '../components/FlowShell'
-import { PlusIcon, XIcon } from '../components/icons'
+import { ChevronDownIcon, PinIcon, PlusIcon, XIcon } from '../components/icons'
 import MultiPhotoPicker from '../components/MultiPhotoPicker'
 import Stepper from '../components/Stepper'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
 import { CATEGORIES } from '../lib/categories'
 import { formatDateRange, formatRupiah, todayISO } from '../lib/format'
+import { requestGps } from '../lib/locationPref'
+import { AREA_NAMES, nearestArea } from '../lib/serviceAreas'
 
 const STEPS = ['Informasi gear', 'Detail gear', 'Harga', 'Review']
 const CONDITIONS = [
   { value: 'sangat_baik', label: 'Sangat baik' },
   { value: 'baik', label: 'Baik' },
 ]
-const PRICE_HINTS = {
-  Kamera: 'Rp60rb–200rb',
-  Lensa: 'Rp40rb–150rb',
-  Audio: 'Rp30rb–100rb',
-  Lighting: 'Rp80rb–150rb',
-}
+const MIN_PRICE = 10_000
+const MAX_PRICE = 1_000_000
 
 const newId = () => crypto.randomUUID()
 
@@ -74,6 +73,10 @@ export default function AddGearPage() {
   const [specs, setSpecs] = useState(() => [{ id: newId(), name: '', value: '' }])
   const [items, setItems] = useState(() => [{ id: newId(), name: '' }])
   const [showAllSummary, setShowAllSummary] = useState(false)
+  const [coords, setCoords] = useState(null) // { point: [lat, lng], accuracy }
+  const [capturing, setCapturing] = useState(false)
+  const [captureError, setCaptureError] = useState('')
+  const [areaPicker, setAreaPicker] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -103,13 +106,16 @@ export default function AddGearPage() {
     }
     if (n === 3) {
       const price = Number(form.price)
-      if (!price || price < 1000) return 'Harga minimal Rp1.000 per hari.'
+      if (!form.price) return 'Harga sewa wajib diisi'
+      if (price < MIN_PRICE || price > MAX_PRICE) {
+        return `Harga antara ${formatRupiah(MIN_PRICE)} sampai ${formatRupiah(MAX_PRICE)}`
+      }
       if (!form.availableFrom || !form.availableUntil) return 'Isi tanggal mulai dan tanggal akhir.'
       if (form.availableFrom < today) return 'Tanggal mulai tidak boleh di masa lalu.'
       if (form.availableUntil < form.availableFrom) {
         return 'Tanggal akhir tidak boleh sebelum tanggal mulai.'
       }
-      if (form.location.trim().length < 3) return 'Isi lokasi pengambilan.'
+      if (!form.location) return 'Lokasi pengambilan wajib dipilih'
     }
     return ''
   }
@@ -153,6 +159,7 @@ export default function AddGearPage() {
           condition: form.condition,
           price_per_day: Number(form.price),
           pickup_location: form.location.trim(),
+          ...(coords ? { latitude: coords.point[0], longitude: coords.point[1] } : {}),
           available_from: form.availableFrom,
           available_until: form.availableUntil,
           image_urls: photos.map((p) => p.url),
@@ -164,6 +171,26 @@ export default function AddGearPage() {
     } catch (err) {
       setError(err.message)
       setSubmitting(false)
+    }
+  }
+
+  function pickArea(name) {
+    if (name !== form.location) setCoords(null)
+    setForm((prev) => ({ ...prev, location: name }))
+    setAreaPicker(false)
+  }
+
+  async function useCurrentLocation() {
+    setCapturing(true)
+    setCaptureError('')
+    try {
+      const { point, accuracy } = await requestGps()
+      setCoords({ point, accuracy })
+      setForm((prev) => ({ ...prev, location: nearestArea(point).name }))
+    } catch (err) {
+      setCaptureError(err.message)
+    } finally {
+      setCapturing(false)
     }
   }
 
@@ -382,17 +409,15 @@ export default function AddGearPage() {
                   placeholder="Harga"
                   value={form.price}
                   onChange={(e) =>
-                    setForm((prev) => ({ ...prev, price: e.target.value.replace(/\D/g, '') }))
+                    setForm((prev) => ({ ...prev, price: e.target.value.replace(/\D/g, '').slice(0, 8) }))
                   }
                   className="min-w-0 flex-1 bg-transparent px-2 py-3 text-base text-black placeholder:text-neutral-400 focus:outline-none"
                 />
                 <span className="text-neutral-500">/hari</span>
               </div>
-              {form.category && PRICE_HINTS[form.category] && (
-                <p className="mt-1 text-sm text-neutral-600">
-                  Kisaran kategori {form.category}: {PRICE_HINTS[form.category]}/hari
-                </p>
-              )}
+              <p className="mt-1 text-sm text-neutral-600">
+                Rata-rata kategori {form.category || 'barang'}: Rp80rb–150rb/hari
+              </p>
             </section>
 
             <section>
@@ -427,14 +452,35 @@ export default function AddGearPage() {
               </div>
             </section>
 
-            <FormField
-              id="location"
-              label="Lokasi pengambilan"
-              placeholder="Lokasi pengambilan"
-              value={form.location}
-              onChange={setField('location')}
-              maxLength={200}
-            />
+            <section>
+              <SectionTitle>Lokasi pengambilan</SectionTitle>
+              <button
+                type="button"
+                onClick={() => setAreaPicker(true)}
+                className="mt-2 flex w-full items-center gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-left hover:border-brand-blue"
+              >
+                <PinIcon className="size-5 shrink-0 text-neutral-500" />
+                <span className={`flex-1 ${form.location ? 'text-black' : 'text-neutral-400'}`}>
+                  {form.location || 'Lokasi pengambilan'}
+                </span>
+                <ChevronDownIcon className="size-5 text-neutral-500" />
+              </button>
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                disabled={capturing}
+                className="mt-2 rounded-full px-3 py-2 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10 disabled:opacity-60"
+              >
+                {capturing ? 'Mengambil lokasi...' : 'Gunakan lokasi saya saat ini'}
+              </button>
+              {coords && (
+                <p className="text-sm text-neutral-600">
+                  Koordinat: {coords.point[0].toFixed(5)}, {coords.point[1].toFixed(5)} (±
+                  {Math.round(coords.accuracy)} m)
+                </p>
+              )}
+              {captureError && <p className="mt-1 text-sm text-red-700">{captureError}</p>}
+            </section>
           </div>
         )}
 
@@ -530,6 +576,27 @@ export default function AddGearPage() {
           </div>
         )}
       </div>
+      {areaPicker && (
+        <BottomSheet title="Pilih lokasi pengambilan" onClose={() => setAreaPicker(false)}>
+          <ul className="flex flex-col">
+            {AREA_NAMES.map((name) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => pickArea(name)}
+                  className="flex w-full items-center gap-3 py-3 text-left"
+                >
+                  <PinIcon className="size-5 shrink-0 text-neutral-500" />
+                  <span className={`flex-1 ${form.location === name ? 'font-bold' : ''}`}>{name}</span>
+                  {form.location === name && (
+                    <span className="text-sm font-semibold text-brand-blue">Dipilih</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </BottomSheet>
+      )}
     </FlowShell>
   )
 }
