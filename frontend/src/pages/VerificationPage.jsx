@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
-import { ArrowLeftIcon, CheckIcon, IdCardIcon, UserIcon } from '../components/icons'
+import FlowShell from '../components/FlowShell'
+import { CheckIcon, IdCardIcon, UserIcon } from '../components/icons'
 import PhotoPicker from '../components/PhotoPicker'
 import Stepper from '../components/Stepper'
 import { useAuth } from '../context/AuthContext'
@@ -95,28 +96,23 @@ export default function VerificationPage() {
   }
 
   const buttonClass =
-    'mt-8 w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black disabled:opacity-50'
+    'mt-8 w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50'
+  const card = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-8'
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pb-8 pt-6">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </button>
-        <h1 className="text-2xl font-bold">{step === 3 ? 'Cek data' : 'Verifikasi KTM'}</h1>
-      </header>
-
-      <div className="mt-6">
+    <FlowShell
+      title={step === 3 ? 'Cek data' : 'Verifikasi KTM'}
+      subtitle={`Langkah ${step} dari ${STEPS.length}`}
+      onBack={goBack}
+      width="max-w-2xl"
+    >
+      <div className={card}>
         <Stepper steps={STEPS} step={step} />
       </div>
 
+      <div className={card}>
       {step === 1 && (
-        <section className="mt-8 flex flex-1 flex-col">
+        <section className="flex flex-col">
           <h2 className="mb-3 text-xl font-semibold">Ambil foto KTM</h2>
           <PhotoPicker
             icon={IdCardIcon}
@@ -132,7 +128,7 @@ export default function VerificationPage() {
             type="button"
             disabled={!ktmUrl}
             onClick={() => setStep(2)}
-            className={`${buttonClass} mt-auto`}
+            className={buttonClass}
           >
             Lanjut
           </button>
@@ -140,7 +136,7 @@ export default function VerificationPage() {
       )}
 
       {step === 2 && (
-        <section className="mt-8 flex flex-1 flex-col">
+        <section className="flex flex-col">
           <h2 className="mb-3 text-xl font-semibold">Selfie dengan KTM</h2>
           <PhotoPicker
             icon={UserIcon}
@@ -153,7 +149,7 @@ export default function VerificationPage() {
             type="button"
             disabled={!selfieUrl}
             onClick={() => setStep(3)}
-            className={`${buttonClass} mt-auto`}
+            className={buttonClass}
           >
             Lanjut
           </button>
@@ -161,9 +157,9 @@ export default function VerificationPage() {
       )}
 
       {step === 3 && (
-        <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-1 flex-col">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col">
           <p className="text-sm text-neutral-600">Isi data sesuai KTM-mu.</p>
-          <div className="mt-3 flex flex-col gap-5">
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
             <FormField
               id="full-name"
               label="Nama lengkap"
@@ -214,11 +210,12 @@ export default function VerificationPage() {
             </p>
           )}
 
-          <button type="submit" disabled={submitting} className={`${buttonClass} mt-auto`}>
+          <button type="submit" disabled={submitting} className={buttonClass}>
             {submitting ? 'Mengirim...' : 'Kirim verifikasi'}
           </button>
         </form>
       )}
-    </div>
+      </div>
+    </FlowShell>
   )
 }

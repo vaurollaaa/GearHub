@@ -8,6 +8,7 @@ import {
   StarIcon,
   UserIcon,
 } from '../components/icons'
+import PageHeader from '../components/PageHeader'
 import QrCode from '../components/QrCode'
 import ReviewDialog from '../components/ReviewDialog'
 import { useAuth } from '../context/AuthContext'
@@ -98,7 +99,7 @@ function RentalCard({
   return (
     <article
       onClick={onOpen}
-      className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
+      className="cursor-pointer rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-brand-blue/40 hover:shadow-md sm:p-5"
     >
       <div className="flex items-center gap-2">
         <UserIcon className="size-5 shrink-0" />
@@ -114,12 +115,12 @@ function RentalCard({
       <hr className="my-3 border-neutral-200" />
 
       <div className="flex items-center gap-4">
-        <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-neutral-200">
+        <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:size-24">
           {r.gear_image && <img src={r.gear_image} alt={r.gear_name} className="size-full object-contain p-1.5" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-center">
-            <p className="line-clamp-2 flex-1">{r.gear_name}</p>
+            <p className="line-clamp-2 flex-1 font-medium">{r.gear_name}</p>
             <ChevronRightIcon className="size-5 shrink-0" />
           </div>
           <div className="flex items-center gap-1">
@@ -252,7 +253,7 @@ function RentalCard({
 
 function Skeleton() {
   return (
-    <div className="animate-pulse rounded-xl border border-neutral-200 p-4">
+    <div className="animate-pulse rounded-2xl border border-neutral-200 bg-white p-4">
       <div className="h-4 w-1/2 rounded bg-neutral-200" />
       <div className="mt-2 h-3 w-1/3 rounded bg-neutral-200" />
       <hr className="my-3 border-neutral-200" />
@@ -292,7 +293,6 @@ export default function ActivityPage() {
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [tab, setTab] = useState('all')
-  const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [seen, setSeen] = useState(readSeen)
   const [busy, setBusy] = useState(false)
@@ -385,32 +385,28 @@ export default function ActivityPage() {
   const earnings = incoming?.earnings
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
-      <div className="flex items-center px-4 pb-1 pt-4">
-        <h1 className="flex-1 text-2xl font-bold">Aktivitas</h1>
-        <button
-          type="button"
-          aria-label="Cari"
-          onClick={() => {
-            if (searchOpen) setQuery('')
-            setSearchOpen(!searchOpen)
-          }}
-          className="flex size-12 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <SearchIcon />
-        </button>
-      </div>
-      {searchOpen && (
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari gear atau pemilik"
-          className="mx-4 my-1 block w-[calc(100%-2rem)] rounded-xl border border-neutral-400 px-4 py-3 focus:border-brand-blue focus:outline-none"
-        />
-      )}
+    <div>
+      <PageHeader
+        title="Aktivitas"
+        subtitle="Pantau sewa yang kamu ajukan dan gear yang kamu sewakan."
+        action={
+          <div className="flex w-full items-center gap-2 sm:w-72">
+            <div className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 focus-within:border-brand-blue">
+              <SearchIcon className="size-5 shrink-0 text-neutral-500" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari gear atau pemilik"
+                aria-label="Cari aktivitas"
+                className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
+              />
+            </div>
+          </div>
+        }
+      />
 
-      <div role="tablist" className="flex overflow-x-auto border-b border-neutral-200 px-2">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200">
         {TABS.map((t) => {
           const selected = tab === t.key
           return (
@@ -420,15 +416,15 @@ export default function ActivityPage() {
               role="tab"
               aria-selected={selected}
               onClick={() => setTab(t.key)}
-              className={`relative shrink-0 px-4 py-3 text-sm ${
+              className={`relative shrink-0 px-5 py-3 text-sm transition-colors ${
                 selected
-                  ? 'border-b-[3px] border-brand-blue font-bold text-black'
-                  : 'font-medium text-neutral-500'
+                  ? 'border-b-[3px] border-brand-blue font-bold text-brand-blue'
+                  : 'font-medium text-neutral-500 hover:text-neutral-900'
               }`}
             >
               {t.label}
               {t.key === 'incoming' && newIncoming > 0 && (
-                <span className="absolute -right-0.5 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-medium text-white">
+                <span className="absolute right-0 top-1.5 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-medium text-white">
                   {newIncoming}
                 </span>
               )}
@@ -437,13 +433,13 @@ export default function ActivityPage() {
         })}
       </div>
 
-      <div className="flex flex-col gap-4 p-4">
-        {error && <p className="text-sm text-red-700">{error}</p>}
+      <div className="grid items-start gap-4 pt-5 xl:grid-cols-2">
+        {error && <p className="text-sm text-red-700 xl:col-span-2">{error}</p>}
 
-        {loading && [0, 1, 2].map((i) => <Skeleton key={i} />)}
+        {loading && [0, 1, 2, 3].map((i) => <Skeleton key={i} />)}
 
         {isOwnerTab && earnings && (
-          <div className="rounded-xl bg-brand-blue p-4 text-white">
+          <div className="rounded-2xl bg-brand-blue p-5 text-white xl:col-span-2">
             <p className="text-sm font-medium">Pendapatan dari gear kamu</p>
             <p className="mt-1 text-2xl font-bold">{formatRupiah(earnings.received)}</p>
             <p className="mt-1 text-xs">
@@ -454,7 +450,7 @@ export default function ActivityPage() {
         )}
 
         {!loading && rentals.length === 0 && (
-          <div className="flex flex-col items-center px-6 py-14 text-center">
+          <div className="flex flex-col items-center rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center xl:col-span-2">
             <HistoryIcon className="size-14 text-neutral-400" />
             <p className="mt-4 text-lg font-bold">{EMPTY_TITLE[tab]}</p>
             <p className="mt-2 text-sm text-neutral-600">
@@ -501,7 +497,7 @@ export default function ActivityPage() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg bg-neutral-800 px-4 py-3 text-sm text-white shadow-lg"
+          className="fixed bottom-24 left-1/2 lg:bottom-8 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg bg-neutral-800 px-4 py-3 text-sm text-white shadow-lg"
         >
           {toast}
         </div>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import PageHeader from '../components/PageHeader'
 import { formatRupiah } from '../lib/format'
 import { useApi } from '../lib/useApi'
 
@@ -25,10 +26,10 @@ function formatDateTime(value) {
 export default function WalletPage() {
   const { data, loading, error } = useApi('/wallet')
 
-  if (loading) return <p className="p-6 text-neutral-600">Memuat...</p>
+  if (loading) return <p className="py-10 text-center text-neutral-600">Memuat...</p>
   if (error) {
     return (
-      <div className="p-6">
+      <div className="py-10">
         <p className="text-red-700">{error}</p>
         <Link to="/profil" className="mt-4 inline-block underline">
           Kembali
@@ -38,50 +39,51 @@ export default function WalletPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-5 py-8">
-      <Link to="/profil" className="text-sm text-neutral-700 underline">
-        Kembali ke profil
-      </Link>
-      <h1 className="mt-3 border-b border-neutral-200 pb-4 text-2xl font-bold">Saldo GearHub</h1>
+    <div>
+      <PageHeader title="Saldo GearHub" back={{ to: '/profil', label: 'Kembali ke profil' }} />
 
-      <div className="mt-6 rounded-2xl bg-brand-blue p-5 text-white">
-        <p className="text-sm opacity-90">Saldo tersedia</p>
-        <p className="mt-1 text-3xl font-bold">{formatRupiah(data.balance)}</p>
-        {data.held_deposit > 0 && (
-          <p className="mt-3 text-sm opacity-90">
-            Deposit sedang ditahan: {formatRupiah(data.held_deposit)}
-          </p>
-        )}
+      <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="rounded-3xl bg-brand-blue p-6 text-white lg:sticky lg:top-8">
+          <p className="text-sm opacity-90">Saldo tersedia</p>
+          <p className="mt-1 text-4xl font-bold">{formatRupiah(data.balance)}</p>
+          {data.held_deposit > 0 && (
+            <p className="mt-4 rounded-xl bg-white/15 px-3 py-2 text-sm">
+              Deposit sedang ditahan: <span className="font-semibold">{formatRupiah(data.held_deposit)}</span>
+            </p>
+          )}
+        </div>
+
+        <section>
+          <h2 className="mb-3 text-lg font-bold">Riwayat saldo</h2>
+          {data.entries.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-neutral-300 bg-white px-4 py-10 text-center text-neutral-600">
+              Belum ada transaksi saldo.
+            </p>
+          ) : (
+            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+              {data.entries.map((entry) => {
+                const incoming = entry.amount > 0
+                return (
+                  <li key={entry.id} className="flex items-start justify-between gap-4 px-4 py-3.5 sm:px-5">
+                    <div className="min-w-0">
+                      <p className="font-medium">{TYPE_LABEL[entry.entry_type] ?? entry.entry_type}</p>
+                      {entry.note && <p className="mt-0.5 text-sm text-neutral-700">{entry.note}</p>}
+                      <p className="mt-0.5 text-xs text-neutral-500">{formatDateTime(entry.created_at)}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className={`font-semibold ${incoming ? 'text-green-700' : 'text-red-700'}`}>
+                        {incoming ? '+' : '-'}
+                        {formatRupiah(Math.abs(entry.amount))}
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-500">Saldo {formatRupiah(entry.balance_after)}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
       </div>
-
-      <h2 className="mt-8 text-lg font-semibold">Riwayat saldo</h2>
-      {data.entries.length === 0 ? (
-        <p className="mt-3 text-neutral-600">Belum ada transaksi saldo.</p>
-      ) : (
-        <ul className="mt-3 divide-y divide-neutral-200 rounded-2xl bg-neutral-100 px-4">
-          {data.entries.map((entry) => {
-            const incoming = entry.amount > 0
-            return (
-              <li key={entry.id} className="flex items-start justify-between gap-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="font-medium">{TYPE_LABEL[entry.entry_type] ?? entry.entry_type}</p>
-                  {entry.note && <p className="mt-0.5 text-sm text-neutral-700">{entry.note}</p>}
-                  <p className="mt-0.5 text-xs text-neutral-500">{formatDateTime(entry.created_at)}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className={`font-semibold ${incoming ? 'text-green-700' : 'text-red-700'}`}>
-                    {incoming ? '+' : '-'}
-                    {formatRupiah(Math.abs(entry.amount))}
-                  </p>
-                  <p className="mt-0.5 text-xs text-neutral-500">
-                    Saldo {formatRupiah(entry.balance_after)}
-                  </p>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
     </div>
   )
 }

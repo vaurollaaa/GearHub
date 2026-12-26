@@ -1,144 +1,204 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import CategoryCard from '../components/CategoryCard'
-import GearCard from '../components/GearCard'
-import { ArrowRightIcon, BellIcon, ChevronDownIcon, PinIcon, SearchIcon } from '../components/icons'
+import AlertDialog from '../components/AlertDialog'
+import GearTile from '../components/GearTile'
+import { BellIcon, ChevronDownIcon, PinIcon, SearchIcon, ArrowRightIcon } from '../components/icons'
+import LocationDialog from '../components/LocationDialog'
 import { useAuth } from '../context/AuthContext'
-import { CATEGORIES } from '../lib/categories'
-import { initials } from '../lib/format'
+import { initials, todayISO } from '../lib/format'
+import { CATEGORIES as CATEGORY_META } from '../lib/categories'
+import { useLocationPref } from '../lib/locationPref'
+import { formatDateRange } from '../lib/rentalUi'
+import { CATEGORIES, EMPTY_CRITERIA, filterAndSort } from '../lib/searchEngine'
+import { gearDistanceLabel } from '../lib/serviceAreas'
 import { useApi } from '../lib/useApi'
 
-export default function HomePage() {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-  const { data: gears, loading, error } = useApi('/gears?limit=8')
+const CATEGORY_IMAGE = Object.fromEntries(CATEGORY_META.map((c) => [c.name, c.image]))
 
-  function handleSearch(event) {
-    event.preventDefault()
+const STATUS_LABEL = { pending: 'Menunggu', active: 'Sedang disewa' }
+
+function SectionHeader({ title, to, linkLabel = 'Lihat semua' }) {
+  return (
+    <div className="flex items-center">
+      <h2 className="flex-1 text-xl font-bold lg:text-2xl">{title}</h2>
+      <Link to={to} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10">
+        {linkLabel}
+        <ArrowRightIcon className="size-4" />
+      </Link>
+    </div>
+  )
+}
+
+export default function HomePage() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const loc = useLocationPref()
+  const { data: gearData, loading } = useApi('/gears?limit=100')
+  const { data: rentalData } = useApi('/rentals/mine') // gagal (403) untuk akun belum verifikasi: dianggap kosong
+  const [sheet, setSheet] = useState(null) // 'location' | 'notifications'
+  const [query, setQuery] = useState('')
+
+  const gears = gearData ?? []
+  const nearby = useMemo(
+    () => filterAndSort(gears, EMPTY_CRITERIA, todayISO(), loc.activePoint).slice(0, 10),
+    [gears, loc.activePoint],
+  )
+  const activeRentals = (rentalData ?? []).filter((r) => r.status === 'pending' || r.status === 'active')
+  const gearNames = useMemo(() => Object.fromEntries(gears.map((g) => [g.id, g.name])), [gears])
+  const verified = rentalData != null
+
+  function submitSearch(e) {
+    e.preventDefault()
     const q = query.trim()
     navigate(q ? `/pencarian?q=${encodeURIComponent(q)}` : '/pencarian')
   }
 
   return (
-    <div>
-      <header className="relative overflow-hidden bg-brand-blue pb-14 text-white">
-        <div
-          aria-hidden="true"
-          className="absolute -right-24 -top-28 size-80 rounded-full bg-linear-to-b from-brand-yellow/50 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -left-20 top-40 size-64 rounded-full bg-linear-to-b from-brand-yellow/30 to-transparent"
-        />
+    <div className="flex flex-col gap-10">
+      <section
+        className="relative overflow-hidden rounded-3xl bg-brand-blue p-5 text-white sm:p-8 lg:p-10"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 96% 6%, rgba(245,197,66,0.55), rgba(245,197,66,0) 40%), radial-gradient(circle at 2% 90%, rgba(245,197,66,0.45), rgba(245,197,66,0) 30%)',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <PinIcon className="size-7 shrink-0" />
+          <button type="button" onClick={() => setSheet('location')} className="min-w-0 flex-1 text-left">
+            <span className="block text-sm opacity-90">Lokasi pencarian</span>
+            <span className="flex items-center text-base font-semibold">
+              <span className="truncate">{loc.area}</span>
+              <ChevronDownIcon className="size-5 shrink-0" aria-label="Ganti lokasi" />
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Notifikasi"
+            onClick={() => setSheet('notifications')}
+            className="relative flex size-11 items-center justify-center rounded-xl bg-white/25 hover:bg-white/35"
+          >
+            <BellIcon />
+            {activeRentals.length > 0 && verified && (
+              <span className="absolute right-2 top-2 size-2.5 rounded-full bg-brand-yellow ring-2 ring-brand-blue" />
+            )}
+          </button>
+          <Link
+            to="/profil"
+            aria-label="Profil"
+            className="flex size-11 items-center justify-center rounded-xl bg-brand-yellow text-lg font-semibold text-black lg:hidden"
+          >
+            {initials(user?.full_name ?? '')}
+          </Link>
+        </div>
 
-        <div className="relative mx-auto max-w-5xl px-5 pt-6 lg:px-8 lg:pt-10">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <PinIcon className="size-6" />
-              <div>
-                <p className="text-sm">Lokasi kamu</p>
-                <p className="flex items-center gap-1 text-lg font-semibold">
-                  Gading Serpong <ChevronDownIcon className="size-5" />
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-12 items-center justify-center rounded-xl bg-white/25"
-              >
-                <BellIcon className="size-6" />
-              </span>
-              <span
-                title={user.full_name}
-                className="flex size-12 items-center justify-center rounded-xl bg-brand-yellow text-lg font-bold text-black"
-              >
-                {initials(user.full_name)}
-              </span>
-            </div>
-          </div>
+        <div className="mt-8 grid items-center gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div>
+            <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Punya ide, tapi belum punya gear?</h1>
+            <p className="mt-3 max-w-xl text-base opacity-95">
+              Temukan perlengkapan yang kamu butuhkan untuk project berikutnya.
+            </p>
 
-          <form onSubmit={handleSearch} className="mt-5 lg:max-w-xl">
-            <label htmlFor="home-search" className="sr-only">
-              Cari gear
-            </label>
-            <div className="flex items-center gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-neutral-500">
-              <SearchIcon className="size-6 shrink-0" />
+            <form onSubmit={submitSearch} className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-1.5 shadow-lg">
+              <SearchIcon className="ml-3 size-5 shrink-0 text-neutral-500" />
               <input
-                id="home-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari gear..."
-                className="w-full bg-transparent text-base text-black placeholder:text-neutral-400 focus:outline-none"
+                placeholder="Cari gear…"
+                aria-label="Cari gear"
+                className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-base text-neutral-900 placeholder:text-neutral-500 focus:outline-none"
               />
-            </div>
-          </form>
-
-          <div className="mt-8 flex items-center justify-between gap-4">
-            <div className="max-w-sm">
-              <h1 className="text-2xl font-semibold leading-tight sm:text-3xl">
-                Punya ide, tapi belum punya gear?
-              </h1>
-              <p className="mt-3 text-sm sm:text-base">
-                Temukan perlengkapan yang kamu butuhkan untuk project berikutnya.
-              </p>
-              <Link
-                to="/pencarian"
-                className="mt-4 inline-block rounded-full bg-white px-5 py-2 text-sm font-semibold text-brand-blue"
-              >
+              <button type="submit" className="rounded-xl bg-brand-yellow px-5 py-2.5 text-sm font-semibold text-black hover:brightness-95">
                 Telusuri
-              </Link>
-            </div>
-            <img
-              src="/gears/cat_kamera.webp"
-              alt=""
-              className="w-36 shrink-0 sm:w-48 lg:w-64"
-            />
+              </button>
+            </form>
           </div>
+          <img
+            src="/gears/cat_kamera.webp"
+            alt=""
+            className="mx-auto hidden h-52 object-contain drop-shadow-2xl sm:block lg:h-64"
+          />
         </div>
-      </header>
+      </section>
 
-      <div className="relative -mt-8 rounded-t-[2rem] bg-white">
-        <div className="mx-auto max-w-5xl px-5 py-6 lg:px-8">
-          <section>
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Kategori</h2>
-              <Link to="/pencarian" aria-label="Lihat semua kategori">
-                <ArrowRightIcon />
-              </Link>
-            </div>
-            <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
-              {CATEGORIES.map((c) => (
-                <CategoryCard
-                  key={c.name}
-                  {...c}
-                  onClick={() => navigate(`/pencarian?kategori=${c.name}`)}
-                />
+      <section className="flex flex-col gap-4">
+        <SectionHeader title="Kategori" to="/pencarian" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => navigate(`/pencarian?kategori=${c}`)}
+              className="group flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left transition hover:border-brand-blue/40 hover:shadow-md sm:flex-col sm:gap-2 sm:p-4 sm:text-center"
+            >
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:h-28 sm:w-full">
+                <img src={CATEGORY_IMAGE[c]} alt="" className="size-full object-contain p-2 transition group-hover:scale-105" />
+              </span>
+              <span className="text-base font-semibold">{c}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <SectionHeader title="Terdekat untukmu" to="/pencarian" />
+        {loading && gears.length === 0 ? (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-[260px] animate-pulse rounded-2xl border border-neutral-200 bg-neutral-100" />
+            ))}
+          </div>
+        ) : nearby.length === 0 ? (
+          <div className="flex flex-col items-center rounded-2xl border border-dashed border-neutral-300 bg-white px-4 py-10 text-center">
+            <p className="text-lg font-bold">Belum ada gear di sekitarmu</p>
+            <p className="mt-2 text-sm text-neutral-600">Coba cari gear di semua lokasi.</p>
+            <Link to="/pencarian" className="mt-4 rounded-xl bg-brand-yellow px-6 py-3 text-sm font-semibold text-black">
+              Cari gear
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {nearby.map(({ gear }) => (
+              <GearTile
+                key={gear.id}
+                gear={gear}
+                distanceLabel={gearDistanceLabel(gear, loc.area, loc.activePoint, loc.usingGps)}
+                className="h-full"
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {sheet === 'location' && <LocationDialog onClose={() => setSheet(null)} />}
+
+      {sheet === 'notifications' && (
+        <AlertDialog
+          title="Notifikasi"
+          confirmLabel={activeRentals.length > 0 && verified ? 'Lihat Aktivitas' : undefined}
+          onConfirm={() => {
+            setSheet(null)
+            navigate('/aktivitas')
+          }}
+          dismissLabel="Tutup"
+          onDismiss={() => setSheet(null)}
+        >
+          {activeRentals.length === 0 ? (
+            <p className="text-neutral-600">Belum ada pengingat sewa aktif.</p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {activeRentals.slice(0, 5).map((r, i) => (
+                <div key={r.id} className={i > 0 ? 'border-t border-neutral-200 pt-2.5' : ''}>
+                  <p className="text-sm font-semibold">{gearNames[r.gear_id] ?? r.gear_name}</p>
+                  <p className="text-xs text-neutral-600">
+                    {STATUS_LABEL[r.status]} • {formatDateRange(r.start_date, r.end_date)}
+                  </p>
+                </div>
               ))}
             </div>
-          </section>
-
-          <section className="mt-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Terdekat untukmu</h2>
-              <Link to="/pencarian" aria-label="Lihat semua gear">
-                <ArrowRightIcon />
-              </Link>
-            </div>
-            {loading && <p className="mt-4 text-neutral-600">Memuat...</p>}
-            {error && <p className="mt-4 text-red-700">{error}</p>}
-            {gears && (
-              <div className="mt-4 flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible">
-                {gears.map((gear) => (
-                  <GearCard key={gear.id} gear={gear} className="w-44 shrink-0 lg:w-auto" />
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+          )}
+        </AlertDialog>
+      )}
     </div>
   )
 }

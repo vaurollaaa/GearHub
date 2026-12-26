@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -26,6 +27,25 @@ class GearCard(BaseModel):
     rating_avg: float
     rating_count: int
     image_url: str | None
+
+
+class BookedRange(BaseModel):
+    start_date: date
+    end_date: date
+
+
+class GearListItem(GearCard):
+    """Kartu gear lengkap untuk pencarian: cukup data untuk filter, urutan, dan petunjuk cocok."""
+
+    owner_name: str
+    latitude: float | None
+    longitude: float | None
+    specs: list[str]
+    items: list[str]
+    highlights: list[str]
+    available_from: date | None
+    available_until: date | None
+    booked: list[BookedRange]
 
 
 class OwnerOut(BaseModel):
@@ -111,11 +131,6 @@ class GearCreate(BaseModel):
         return self
 
 
-class BookedRange(BaseModel):
-    start_date: date
-    end_date: date
-
-
 def sorted_image_urls(gear: Gear) -> list[str]:
     return [img.url for img in sorted(gear.images, key=lambda i: i.position)]
 
@@ -134,7 +149,7 @@ def to_card(gear: Gear) -> GearCard:
     )
 
 
-@router.get("", response_model=list[GearCard])
+@router.get("", response_model=list[GearListItem])
 def list_gears(
     category: str | None = None,
     q: str | None = Query(default=None, max_length=100),
@@ -142,13 +157,50 @@ def list_gears(
     db: Session = Depends(get_db),
     _user: User = Depends(get_current_user),
 ):
-    stmt = select(Gear).where(Gear.is_active.is_(True)).options(selectinload(Gear.images))
+    stmt = (
+        select(Gear)
+        .where(Gear.is_active.is_(True))
+        .options(selectinload(Gear.images), selectinload(Gear.specs), selectinload(Gear.items))
+    )
     if category:
         stmt = stmt.where(Gear.category.ilike(category))
     if q and q.strip():
         stmt = stmt.where(Gear.name.ilike(f"%{q.strip()}%"))
     stmt = stmt.order_by(Gear.id.desc()).limit(limit)
-    return [to_card(g) for g in db.scalars(stmt).all()]
+    gears = db.scalars(stmt).all()
+    ids = [g.id for g in gears]
+
+    owners = {}
+    booked: dict[int, list[BookedRange]] = defaultdict(list)
+    if ids:
+        owners = {
+            u.id: u.full_name
+            for u in db.scalars(select(User).where(User.id.in_({g.owner_id for g in gears}))).all()
+        }
+        for r in db.scalars(
+            select(Rental).where(
+                Rental.gear_id.in_(ids),
+                Rental.status.in_(("pending", "active")),
+                Rental.end_date >= date.today(),
+            )
+        ).all():
+            booked[r.gear_id].append(BookedRange(start_date=r.start_date, end_date=r.end_date))
+
+    return [
+        GearListItem(
+            **to_card(g).model_dump(),
+            owner_name=owners.get(g.owner_id, ""),
+            latitude=g.latitude,
+            longitude=g.longitude,
+            specs=[f"{s.name} {s.value}" for s in g.specs],
+            items=[i.name for i in sorted(g.items, key=lambda i: i.id)],
+            highlights=[line for line in (g.summary or "").splitlines() if line.strip()],
+            available_from=g.available_from,
+            available_until=g.available_until,
+            booked=booked.get(g.id, []),
+        )
+        for g in gears
+    ]
 
 
 # Penting: "/mine" harus didefinisikan SEBELUM "/{gear_id}".

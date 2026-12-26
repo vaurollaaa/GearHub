@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeftIcon, CheckIcon } from '../components/icons'
+import FlowShell from '../components/FlowShell'
+import { CheckIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
 import { formatRupiah } from '../lib/format'
@@ -14,9 +15,9 @@ const METHOD_LABEL = {
 
 function Row({ label, value }) {
   return (
-    <div className="flex justify-between py-1 text-sm">
-      <span className="text-neutral-700">{label}</span>
-      <span className="text-black">{value}</span>
+    <div className="flex justify-between gap-3 py-1 text-sm">
+      <span className="text-neutral-600">{label}</span>
+      <span className="shrink-0 font-medium text-black">{value}</span>
     </div>
   )
 }
@@ -60,7 +61,8 @@ export default function PaymentPage() {
   if (result) {
     const outsidePayment = result.rental_price + result.service_fee
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 text-center">
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
+       <div className="flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
         <span className="flex size-16 items-center justify-center rounded-full bg-green-600 text-white">
           <CheckIcon className="size-8" />
         </span>
@@ -95,6 +97,7 @@ export default function PaymentPage() {
         <Link to="/beranda" className="mt-2 text-sm text-neutral-600 underline">
           Kembali ke Beranda
         </Link>
+       </div>
       </div>
     )
   }
@@ -121,38 +124,88 @@ export default function PaymentPage() {
   ]
   const selectedBlocked = methods.find((m) => m.value === method)?.disabled ?? false
 
-  return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pb-8 pt-6">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
-        <Link
-          to={`/gear/${id}/sewa`}
-          aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </Link>
-        <h1 className="text-2xl font-bold">Pembayaran</h1>
-      </header>
+  const summary = (
+    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5">
+      <h2 className="text-lg font-bold">Rincian pembayaran</h2>
+      {quote ? (
+        <div>
+          {method === 'wallet' ? (
+            <Row label="Dari Saldo GearHub" value={formatRupiah(quote.total_amount)} />
+          ) : (
+            <>
+              <Row
+                label={`Sewa + biaya layanan (${METHOD_LABEL[method]})`}
+                value={formatRupiah(quote.rental_price + quote.service_fee)}
+              />
+              <Row label="Deposit (dari Saldo GearHub)" value={formatRupiah(quote.deposit_amount)} />
+            </>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-neutral-500">{loading ? 'Memuat...' : '-'}</p>
+      )}
+      <p className="text-xs leading-5 text-neutral-500">
+        Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai. Deposit kembali ke
+        saldo jika gear dikembalikan dalam kondisi baik dan lengkap.
+      </p>
 
-      <fieldset className="mt-5">
-        <legend className="text-lg font-semibold">Metode</legend>
+      {depositTooLow && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          Saldo GearHub kamu ({formatRupiah(user.balance)}) kurang dari deposit{' '}
+          {formatRupiah(quote.deposit_amount)}, jadi sewa belum bisa dibayar.
+        </p>
+      )}
+      {quoteError && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {quoteError}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between border-t border-neutral-200 pt-3">
+        <span className="text-lg font-semibold">Total</span>
+        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
+      </div>
+      <button
+        type="button"
+        onClick={handlePay}
+        disabled={!quote || submitting || selectedBlocked}
+        className="w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50"
+      >
+        {submitting ? 'Memproses...' : 'Bayar'}
+      </button>
+      <p className="text-center text-xs text-neutral-500">
+        Pembayaran disimulasikan. Tidak ada uang sungguhan yang berpindah.
+      </p>
+    </section>
+  )
+
+  return (
+    <FlowShell title="Pembayaran" backTo={`/gear/${id}/sewa`} aside={summary}>
+      <fieldset className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <legend className="sr-only">Metode pembayaran</legend>
+        <h2 className="text-lg font-bold">Metode pembayaran</h2>
         <div className="mt-3 flex flex-col gap-3">
           {methods.map((m) => {
             const selected = method === m.value
             return (
               <label
                 key={m.value}
-                className={`flex items-center justify-between rounded-lg border px-4 py-3 ${
+                className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition ${
                   m.disabled
                     ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 opacity-50'
                     : selected
-                      ? 'cursor-pointer border-brand-blue bg-brand-blue/10'
-                      : 'cursor-pointer border-neutral-200 bg-neutral-100'
+                      ? 'cursor-pointer border-brand-blue bg-brand-blue/10 ring-1 ring-brand-blue'
+                      : 'cursor-pointer border-neutral-200 bg-white hover:border-brand-blue/50'
                 }`}
               >
                 <span>
-                  <span className="block font-medium">{m.label}</span>
-                  <span className="block text-xs text-neutral-500">{m.sub}</span>
+                  <span className="block font-semibold">{m.label}</span>
+                  <span className="block text-sm text-neutral-500">{m.sub}</span>
                 </span>
                 <input
                   type="radio"
@@ -161,77 +214,13 @@ export default function PaymentPage() {
                   checked={selected}
                   disabled={m.disabled}
                   onChange={() => setMethod(m.value)}
-                  className="size-4 accent-brand-blue"
+                  className="size-5 accent-brand-blue"
                 />
               </label>
             )
           })}
         </div>
       </fieldset>
-
-      {quote && (
-        <section className="mt-5">
-          <h2 className="text-lg font-semibold">Rincian pembayaran</h2>
-          <div className="mt-2">
-            {method === 'wallet' ? (
-              <Row label="Dari Saldo GearHub" value={formatRupiah(quote.total_amount)} />
-            ) : (
-              <>
-                <Row
-                  label={`Sewa + biaya layanan (${METHOD_LABEL[method]})`}
-                  value={formatRupiah(quote.rental_price + quote.service_fee)}
-                />
-                <Row
-                  label="Deposit (dari Saldo GearHub)"
-                  value={formatRupiah(quote.deposit_amount)}
-                />
-              </>
-            )}
-          </div>
-          <p className="mt-2 text-xs text-neutral-500">
-            Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai. Deposit
-            kembali ke saldo jika gear dikembalikan dalam kondisi baik dan lengkap.
-          </p>
-        </section>
-      )}
-
-      {depositTooLow && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-          Saldo GearHub kamu ({formatRupiah(user.balance)}) kurang dari deposit{' '}
-          {formatRupiah(quote.deposit_amount)}, jadi sewa belum bisa dibayar.
-        </p>
-      )}
-
-      <p className="mt-4 text-xs text-neutral-500">
-        Pembayaran disimulasikan. Tidak ada uang sungguhan yang berpindah.
-      </p>
-
-      {loading && <p className="mt-4 text-neutral-600">Memuat...</p>}
-      {quoteError && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-          {quoteError}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-auto pt-8">
-        <div className="flex items-center justify-between border-t border-neutral-200 py-4 font-semibold">
-          <span>Total</span>
-          <span>{quote ? formatRupiah(quote.total_amount) : '-'}</span>
-        </div>
-        <button
-          type="button"
-          onClick={handlePay}
-          disabled={!quote || submitting || selectedBlocked}
-          className="w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black disabled:opacity-50"
-        >
-          {submitting ? 'Memproses...' : 'Bayar'}
-        </button>
-      </div>
-    </div>
+    </FlowShell>
   )
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
-import { ArrowLeftIcon, PlusIcon, XIcon } from '../components/icons'
+import FlowShell from '../components/FlowShell'
+import { PlusIcon, XIcon } from '../components/icons'
 import MultiPhotoPicker from '../components/MultiPhotoPicker'
 import Stepper from '../components/Stepper'
 import { useAuth } from '../context/AuthContext'
@@ -32,7 +33,7 @@ function removeRow(setRows, id) {
 }
 
 const smallInput =
-  'min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black placeholder:text-neutral-400 focus:border-brand-blue focus:outline-none'
+  'min-w-0 flex-1 rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black placeholder:text-neutral-400 focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20'
 
 function SectionTitle({ children }) {
   return <h2 className="text-lg font-semibold text-black">{children}</h2>
@@ -40,7 +41,7 @@ function SectionTitle({ children }) {
 
 function ReviewBox({ children }) {
   return (
-    <div className="mt-2 rounded-lg border border-neutral-300 px-3 py-2.5 text-sm">{children}</div>
+    <div className="mt-2 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm">{children}</div>
   )
 }
 
@@ -167,31 +168,52 @@ export default function AddGearPage() {
   }
 
   const buttonClass =
-    'w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black disabled:opacity-50'
+    'rounded-xl bg-brand-yellow px-8 py-3 text-base font-semibold text-black hover:brightness-95 disabled:opacity-50'
   const addRowClass =
-    'mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 py-2.5 text-sm text-neutral-500 hover:bg-neutral-50'
+    'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 py-2.5 text-sm text-neutral-500 hover:border-brand-blue hover:text-brand-blue'
+  const card = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6'
 
   const visibleSummary = showAllSummary ? summaryLines : summaryLines.slice(0, 3)
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pb-8 pt-6">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </button>
-        <h1 className="text-2xl font-bold">Tambah gear</h1>
-      </header>
-
-      <div className="mt-6">
+    <FlowShell
+      title="Tambah gear"
+      subtitle={`Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
+      onBack={goBack}
+      width="max-w-3xl"
+      footer={
+        <div>
+          {error && (
+            <p role="alert" className="pb-2 text-sm font-medium text-red-700">
+              {error}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={goBack}
+              className="rounded-xl border border-neutral-300 px-6 py-3 font-semibold hover:bg-neutral-50"
+            >
+              {step > 1 ? 'Sebelumnya' : 'Batal'}
+            </button>
+            {step < 4 ? (
+              <button type="button" onClick={goNext} className={buttonClass}>
+                Lanjut
+              </button>
+            ) : (
+              <button type="button" onClick={handleSubmit} disabled={submitting} className={buttonClass}>
+                {submitting ? 'Menyimpan...' : 'Simpan dan tampilkan'}
+              </button>
+            )}
+          </div>
+        </div>
+      }
+    >
+      <div className={card}>
         <Stepper steps={STEPS} step={step} />
       </div>
 
-      <div className="mt-6 flex-1">
+      <div className={card}>
         {step === 1 && (
           <div className="flex flex-col gap-5">
             <div>
@@ -201,27 +223,29 @@ export default function AddGearPage() {
               </p>
               <MultiPhotoPicker photos={photos} setPhotos={setPhotos} />
             </div>
-            <FormField
-              id="name"
-              label="Nama barang"
-              placeholder="Nama barang"
-              value={form.name}
-              onChange={setField('name')}
-              maxLength={150}
-            />
-            <FormField
-              id="category"
-              label="Kategori"
-              value={form.category}
-              onChange={setField('category')}
-            >
-              <option value="">Kategori</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </FormField>
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <FormField
+                id="name"
+                label="Nama barang"
+                placeholder="Nama barang"
+                value={form.name}
+                onChange={setField('name')}
+                maxLength={150}
+              />
+              <FormField
+                id="category"
+                label="Kategori"
+                value={form.category}
+                onChange={setField('category')}
+              >
+                <option value="">Kategori</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </FormField>
+            </div>
             <FormField
               id="summary"
               label="Ringkasan"
@@ -236,7 +260,8 @@ export default function AddGearPage() {
         )}
 
         {step === 2 && (
-          <div className="flex flex-col gap-7">
+          <div className="flex flex-col gap-8">
+            <div className="grid gap-8 md:grid-cols-2">
             <section>
               <SectionTitle>Spesifikasi</SectionTitle>
               <div className="mt-2 flex gap-2 pr-8 text-sm text-neutral-500">
@@ -320,12 +345,13 @@ export default function AddGearPage() {
                 </button>
               )}
             </section>
+            </div>
 
             <fieldset>
               <legend className="text-lg font-semibold text-black">Kondisi</legend>
-              <div className="mt-2 flex flex-col gap-2">
+              <div className="mt-2 flex flex-wrap gap-3">
                 {CONDITIONS.map((c) => (
-                  <label key={c.value} className="flex items-center gap-2 text-sm">
+                  <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-300 px-4 py-2.5 text-sm has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue/10">
                     <input
                       type="radio"
                       name="condition"
@@ -348,7 +374,7 @@ export default function AddGearPage() {
               <label htmlFor="price" className="block text-lg font-semibold text-black">
                 Harga
               </label>
-              <div className="mt-2 flex items-center rounded-lg border border-neutral-300 bg-white px-4 focus-within:border-brand-blue">
+              <div className="mt-2 flex items-center rounded-xl border border-neutral-300 bg-white px-4 focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/20">
                 <span className="text-neutral-500">Rp</span>
                 <input
                   id="price"
@@ -382,7 +408,7 @@ export default function AddGearPage() {
                     min={today}
                     value={form.availableFrom}
                     onChange={setField('availableFrom')}
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-3 text-sm focus:border-brand-blue focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
                   />
                 </div>
                 <div>
@@ -395,7 +421,7 @@ export default function AddGearPage() {
                     min={form.availableFrom || today}
                     value={form.availableUntil}
                     onChange={setField('availableUntil')}
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-3 text-sm focus:border-brand-blue focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
                   />
                 </div>
               </div>
@@ -504,24 +530,6 @@ export default function AddGearPage() {
           </div>
         )}
       </div>
-
-      {error && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-6">
-        {step < 4 ? (
-          <button type="button" onClick={goNext} className={buttonClass}>
-            Lanjut
-          </button>
-        ) : (
-          <button type="button" onClick={handleSubmit} disabled={submitting} className={buttonClass}>
-            {submitting ? 'Menyimpan...' : 'Simpan dan tampilkan'}
-          </button>
-        )}
-      </div>
-    </div>
+    </FlowShell>
   )
 }

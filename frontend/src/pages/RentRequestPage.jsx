@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import DatePickerDialog from '../components/DatePickerDialog'
-import { ArrowLeftIcon, PinIcon } from '../components/icons'
+import FlowShell from '../components/FlowShell'
+import { PinIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah, todayISO } from '../lib/format'
 import {
@@ -58,16 +59,21 @@ function InfoIcon({ className }) {
 function DateField({ label, value, error, onClick }) {
   return (
     <div>
-      <button type="button" onClick={onClick} className="flex w-full items-center gap-2 py-2 text-left">
-        <CalendarIcon className={`size-7 shrink-0 ${error ? 'text-red-700' : 'text-black'}`} />
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center gap-3 rounded-xl border bg-white px-4 py-3 text-left transition hover:border-brand-blue ${
+          error ? 'border-red-600' : 'border-neutral-300'
+        }`}
+      >
+        <CalendarIcon className={`size-7 shrink-0 ${error ? 'text-red-700' : 'text-brand-blue'}`} />
         <span>
-          <span className="block text-sm text-neutral-600">{label}</span>
-          <span className={`block text-base font-medium ${value ? 'text-black' : 'text-neutral-400'}`}>
+          <span className="block text-xs text-neutral-600">{label}</span>
+          <span className={`block text-base font-semibold ${value ? 'text-black' : 'font-normal text-neutral-400'}`}>
             {value ? formatFieldDate(value) : 'Pilih tanggal'}
           </span>
         </span>
       </button>
-      <div className={error ? 'h-0.5 bg-red-700' : 'h-px bg-neutral-500'} />
       {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   )
@@ -75,10 +81,19 @@ function DateField({ label, value, error, onClick }) {
 
 function SummaryRow({ label, value }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-base">{label}</span>
-      <span className="text-base">{value}</span>
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-neutral-600">{label}</span>
+      <span className="font-medium">{value}</span>
     </div>
+  )
+}
+
+function Card({ title, children }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5">
+      {title && <h2 className="text-lg font-bold">{title}</h2>}
+      {children}
+    </section>
   )
 }
 
@@ -106,8 +121,8 @@ export default function RentRequestPage() {
       : null,
   )
 
-  if (loading) return <p className="p-6 text-neutral-600">Memuat...</p>
-  if (error) return <p className="p-6 text-red-700">{error}</p>
+  if (loading) return <p className="p-10 text-center text-neutral-600">Memuat...</p>
+  if (error) return <p className="p-10 text-center text-red-700">{error}</p>
 
   const today = todayISO()
   const bookings = normalizeBookings(rawBookings)
@@ -168,140 +183,102 @@ export default function RentRequestPage() {
     gear.available_until ? formatShortDate(gear.available_until) : 'tanpa batas'
   }`
 
+  const summary = (
+    <Card title="Ringkasan pembayaran">
+      <SummaryRow label="Harga" value={`${formatRupiah(gear.price_per_day)}/hari`} />
+      <SummaryRow label="Durasi" value={quote ? `${quote.days} hari` : '-'} />
+      <SummaryRow label="Biaya layanan" value={quote ? formatRupiah(quote.service_fee) : '-'} />
+      <SummaryRow label="Deposit jaminan" value={quote ? formatRupiah(quote.deposit_amount) : '-'} />
+      <SummaryRow label="Saldo GearHub kamu" value={formatRupiah(user.balance)} />
+      <div className="flex items-start gap-2.5 rounded-xl bg-neutral-50 p-3">
+        <InfoIcon className="size-5 shrink-0 text-neutral-600" />
+        <p className="text-xs leading-5 text-neutral-600">
+          Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai. Deposit kembali
+          ke saldo jika gear dikembalikan dalam kondisi baik dan lengkap seperti saat pengambilan.
+        </p>
+      </div>
+      {depositTooLow && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          Saldo GearHub kamu kurang dari deposit {formatRupiah(quote.deposit_amount)}, jadi sewa
+          belum bisa dibayar.
+        </p>
+      )}
+      {quoteError && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {quoteError}
+        </p>
+      )}
+      <div className="flex items-center justify-between border-t border-neutral-200 pt-3">
+        <span className="text-lg font-semibold">Total</span>
+        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
+      </div>
+      <button
+        type="button"
+        disabled={isOwner || !phone || quoteLoading || depositTooLow}
+        onClick={handleSubmit}
+        className="h-[52px] w-full rounded-xl bg-brand-yellow text-base font-semibold text-black hover:brightness-95 disabled:opacity-60"
+      >
+        Lanjut
+      </button>
+    </Card>
+  )
+
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col pb-4">
-      <header className="flex items-center gap-1 px-2 pb-2 pt-2">
-        <Link
-          to={`/gear/${id}`}
-          aria-label="Kembali"
-          className="flex size-12 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </Link>
-        <h1 className="pl-1 text-[22px] font-bold">Ajukan sewa</h1>
-      </header>
-      <div className="mx-5 h-px bg-neutral-300" />
-
-      <div className="flex flex-1 flex-col gap-6 px-4 py-4">
-        <div className="flex items-center gap-4">
-          <div className="flex size-[100px] shrink-0 items-center justify-center">
-            <img src={gear.images[0]} alt={gear.name} className="size-full object-contain" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-base font-medium">{gear.name}</p>
-            <p className="text-base">{formatRupiah(gear.price_per_day)}/hari</p>
-            <p className="flex items-center gap-1 text-sm">
-              <PinIcon className="size-[18px]" />
-              {gear.pickup_location}
-            </p>
-          </div>
+    <FlowShell title="Ajukan sewa" backTo={`/gear/${id}`} aside={isOwner ? null : summary}>
+      <div className="flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
+        <div className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:size-28">
+          <img src={gear.images[0]} alt={gear.name} className="size-full object-contain p-2" />
         </div>
-
-        {isOwner ? (
-          <p className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
-            Ini gear milikmu, jadi tidak bisa kamu sewa sendiri.
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p className="text-lg font-semibold">{gear.name}</p>
+          <p className="font-medium text-brand-blue">{formatRupiah(gear.price_per_day)}/hari</p>
+          <p className="flex items-center gap-1 text-sm text-neutral-700">
+            <PinIcon className="size-[18px] shrink-0" />
+            {gear.pickup_location}
           </p>
-        ) : (
-          <>
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[22px] font-medium">Pilih tanggal</h2>
-              <p className="text-sm text-neutral-600">Tersedia disewa: {availableRange}</p>
-              <div className="grid grid-cols-2 items-start gap-4">
-                <DateField
-                  label="Pickup"
-                  value={pickup}
-                  error={pickupError}
-                  onClick={() => setPicker('pickup')}
-                />
-                <DateField
-                  label="Return"
-                  value={ret}
-                  error={returnError}
-                  onClick={() => pickup && setPicker('return')}
-                />
-              </div>
-              {duration !== null && (
-                <p className="text-sm text-neutral-600">Durasi sewa: {duration} hari</p>
-              )}
-            </section>
-
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[22px] font-medium">Kontak</h2>
-              <div>
-                <label htmlFor="phone" className="block text-base font-medium">
-                  Nomor telepon
-                </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  placeholder="08xxxxxxxxxx"
-                  value={phone}
-                  onChange={(e) => handlePhoneChange(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-                  className={`w-full border-b bg-transparent py-2 text-base focus:outline-none ${
-                    phoneError
-                      ? 'border-b-2 border-red-700'
-                      : 'border-neutral-500 focus:border-b-2 focus:border-brand-blue'
-                  }`}
-                />
-                {phoneError && <p className="mt-1 text-xs text-red-700">{phoneError}</p>}
-              </div>
-            </section>
-
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[22px] font-medium">Ringkasan pembayaran</h2>
-              <SummaryRow label="Harga" value={formatRupiah(gear.price_per_day)} />
-              <SummaryRow label="Durasi" value={quote ? `${quote.days} hari` : '-'} />
-              <SummaryRow
-                label="Biaya layanan"
-                value={quote ? formatRupiah(quote.service_fee) : '-'}
-              />
-              <SummaryRow
-                label="Deposit jaminan"
-                value={quote ? formatRupiah(quote.deposit_amount) : '-'}
-              />
-              <SummaryRow label="Saldo GearHub kamu" value={formatRupiah(user.balance)} />
-              <div className="flex items-start gap-3">
-                <InfoIcon className="size-6 shrink-0 text-neutral-600" />
-                <p className="text-xs text-neutral-600">
-                  Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai.
-                  Deposit kembali ke saldo jika gear dikembalikan dalam kondisi baik dan lengkap
-                  seperti saat pengambilan.
-                </p>
-              </div>
-              {depositTooLow && (
-                <p role="alert" className="text-sm font-medium text-red-700">
-                  Saldo GearHub kamu kurang dari deposit {formatRupiah(quote.deposit_amount)}, jadi
-                  sewa belum bisa dibayar.
-                </p>
-              )}
-              {quoteError && (
-                <p role="alert" className="text-sm font-medium text-red-700">
-                  {quoteError}
-                </p>
-              )}
-            </section>
-          </>
-        )}
-      </div>
-
-      <div className="px-4">
-        <div className="h-0.5 bg-neutral-200" />
-        <div className="flex items-center justify-between py-3">
-          <span className="text-2xl">Total</span>
-          <span className="text-2xl">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
         </div>
-        <button
-          type="button"
-          disabled={isOwner || !phone || quoteLoading || depositTooLow}
-          onClick={handleSubmit}
-          className="h-[52px] w-full rounded-xl bg-brand-yellow text-base font-semibold text-black disabled:opacity-60"
-        >
-          Lanjut
-        </button>
       </div>
+
+      {isOwner ? (
+        <p className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-700">
+          Ini gear milikmu, jadi tidak bisa kamu sewa sendiri.
+        </p>
+      ) : (
+        <>
+          <Card title="Pilih tanggal">
+            <p className="text-sm text-neutral-600">Tersedia disewa: {availableRange}</p>
+            <div className="grid items-start gap-3 sm:grid-cols-2">
+              <DateField label="Pickup" value={pickup} error={pickupError} onClick={() => setPicker('pickup')} />
+              <DateField label="Return" value={ret} error={returnError} onClick={() => pickup && setPicker('return')} />
+            </div>
+            {duration !== null && <p className="text-sm font-medium text-brand-blue">Durasi sewa: {duration} hari</p>}
+          </Card>
+
+          <Card title="Kontak">
+            <div>
+              <label htmlFor="phone" className="mb-1.5 block text-sm font-medium">
+                Nomor telepon
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="08xxxxxxxxxx"
+                value={phone}
+                onChange={(e) => handlePhoneChange(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                className={`h-12 w-full rounded-xl border bg-white px-4 text-base focus:outline-none focus:ring-2 ${
+                  phoneError
+                    ? 'border-red-600 focus:ring-red-200'
+                    : 'border-neutral-300 focus:border-brand-blue focus:ring-brand-blue/20'
+                }`}
+              />
+              {phoneError && <p className="mt-1 text-xs text-red-700">{phoneError}</p>}
+            </div>
+          </Card>
+        </>
+      )}
 
       {picker === 'pickup' && (
         <DatePickerDialog
@@ -327,6 +304,6 @@ export default function RentRequestPage() {
           onClose={() => setPicker(null)}
         />
       )}
-    </div>
+    </FlowShell>
   )
 }

@@ -11,14 +11,17 @@ import {
   ShieldIcon,
   UserEditIcon,
 } from '../components/icons'
+import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah, initials } from '../lib/format'
 
 function MenuGroup({ title, children }) {
   return (
-    <section className="mt-6">
-      <h2 className="mb-2 text-lg font-semibold">{title}</h2>
-      <div className="divide-y divide-neutral-200 rounded-2xl bg-neutral-100 px-4">{children}</div>
+    <section>
+      <h2 className="mb-2 px-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
+      <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+        {children}
+      </div>
     </section>
   )
 }
@@ -26,21 +29,23 @@ function MenuGroup({ title, children }) {
 function MenuLink({ to, icon: Icon, label, locked }) {
   const content = (
     <>
-      <Icon className="size-5" />
-      <span className="flex-1">{label}</span>
-      {locked ? <LockIcon className="size-4" /> : <ChevronRightIcon className="size-5" />}
+      <span className={`flex size-9 items-center justify-center rounded-lg ${locked ? 'bg-neutral-100' : 'bg-brand-blue/10 text-brand-blue'}`}>
+        <Icon className="size-5" />
+      </span>
+      <span className="flex-1 font-medium">{label}</span>
+      {locked ? <LockIcon className="size-4" /> : <ChevronRightIcon className="size-5 text-neutral-400" />}
     </>
   )
 
   if (locked) {
     return (
-      <div aria-disabled="true" className="flex items-center gap-3 py-3.5 text-neutral-400">
+      <div aria-disabled="true" className="flex items-center gap-3 px-4 py-3 text-neutral-400">
         {content}
       </div>
     )
   }
   return (
-    <Link to={to} className="flex items-center gap-3 py-3.5">
+    <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-50">
       {content}
     </Link>
   )
@@ -53,78 +58,107 @@ export default function ProfilePage() {
   const justVerified = location.state?.justVerified === true
 
   return (
-    <div className="mx-auto max-w-xl px-5 py-8">
-      <h1 className="border-b border-neutral-200 pb-4 text-2xl font-bold">Profil</h1>
+    <div>
+      <PageHeader title="Profil" />
 
-      <div className="mt-6 flex flex-col items-center">
-        <span className="flex size-28 items-center justify-center rounded-3xl bg-linear-to-b from-brand-yellow to-amber-700 text-4xl font-bold text-white">
-          {initials(user.full_name)}
-        </span>
-        <p className="mt-3 text-2xl font-bold">{user.full_name}</p>
-        <p className="text-sm text-neutral-600">{user.email}</p>
-        <p className="mt-1 text-sm text-neutral-600">
-          Saldo GearHub: <span className="font-semibold text-black">{formatRupiah(user.balance)}</span>
-        </p>
-        {verified && (
-          <Link to="/saldo" className="mt-1 text-sm font-semibold text-brand-blue underline">
-            Lihat riwayat saldo
-          </Link>
-        )}
-      </div>
-
-      {justVerified && (
-        <p
-          role="status"
-          className="mt-6 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800"
-        >
-          Verifikasi berhasil. Gear saya, Tambah gear, dan Aktivitas sewa sudah terbuka.
-        </p>
-      )}
-
-      {!verified && (
-        <div className="mt-6 flex gap-3 rounded-2xl border border-neutral-300 p-4">
-          <ShieldIcon className="mt-0.5 size-6 shrink-0" />
-          <div>
-            <p className="font-semibold">Akun belum terverifikasi</p>
-            <p className="mt-1 text-sm">
-              Verifikasi KTM dulu supaya bisa ajukan sewa atau menyewakan gear.
-            </p>
-            <Link
-              to="/verifikasi"
-              className="mt-3 inline-block rounded-lg bg-brand-blue/10 px-4 py-2 text-sm font-semibold text-brand-blue"
+      <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-8">
+          <div className="flex flex-col items-center rounded-3xl border border-neutral-200 bg-white p-6 text-center">
+            <span className="flex size-28 items-center justify-center rounded-3xl bg-linear-to-b from-brand-yellow to-amber-700 text-4xl font-bold text-white">
+              {initials(user.full_name)}
+            </span>
+            <p className="mt-4 text-xl font-bold">{user.full_name}</p>
+            <p className="break-all text-sm text-neutral-600">{user.email}</p>
+            <span
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                verified ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'
+              }`}
             >
-              Verifikasi sekarang
-            </Link>
+              <ShieldIcon className="size-4" />
+              {verified ? 'Terverifikasi' : 'Belum terverifikasi'}
+            </span>
           </div>
+
+          <div className="rounded-3xl bg-brand-blue p-5 text-white">
+            <p className="text-sm opacity-90">Saldo GearHub</p>
+            <p className="mt-1 text-3xl font-bold">{formatRupiah(user.balance)}</p>
+            {verified && (
+              <Link
+                to="/saldo"
+                className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/30"
+              >
+                Lihat riwayat saldo
+                <ChevronRightIcon className="size-4" />
+              </Link>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={logout}
+            className="hidden w-full rounded-2xl border border-neutral-300 bg-white py-3 font-semibold text-red-700 hover:bg-red-50 lg:block"
+          >
+            Keluar
+          </button>
+        </aside>
+
+        <div className="flex flex-col gap-6">
+          {justVerified && (
+            <p role="status" className="rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+              Verifikasi berhasil. Gear saya, Tambah gear, dan Aktivitas sewa sudah terbuka.
+            </p>
+          )}
+
+          {!verified && (
+            <div className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+              <ShieldIcon className="mt-0.5 size-6 shrink-0" />
+              <div>
+                <p className="font-semibold">Akun belum terverifikasi</p>
+                <p className="mt-1 text-sm">
+                  Verifikasi KTM dulu supaya bisa ajukan sewa atau menyewakan gear.
+                </p>
+                <Link
+                  to="/verifikasi"
+                  className="mt-3 inline-block rounded-xl bg-brand-blue px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Verifikasi sekarang
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <MenuGroup title="Akun">
+              <MenuLink to="/profil/edit" icon={UserEditIcon} label="Edit profil" />
+              <MenuLink to="/pengaturan" icon={SettingsIcon} label="Pengaturan" />
+              <MenuLink to="/bahasa" icon={GlobeIcon} label="Pilihan bahasa" />
+            </MenuGroup>
+
+            <div className="flex flex-col gap-6">
+              <MenuGroup title="Gear saya">
+                <MenuLink to="/gear-saya" icon={BoxIcon} label="Gear saya" locked={!verified} />
+                <MenuLink to="/tambah-gear" icon={PlusIcon} label="Tambah gear" locked={!verified} />
+              </MenuGroup>
+            </div>
+
+            <MenuGroup title="Aktivitas">
+              <MenuLink to="/aktivitas" icon={HistoryIcon} label="Aktivitas sewa" locked={!verified} />
+            </MenuGroup>
+
+            <MenuGroup title="Bantuan">
+              <MenuLink to="/bantuan" icon={HelpIcon} label="Bantuan & FAQ" />
+            </MenuGroup>
+          </div>
+
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full rounded-2xl border border-neutral-300 bg-white py-3 font-semibold text-red-700 hover:bg-red-50 lg:hidden"
+          >
+            Keluar
+          </button>
         </div>
-      )}
-
-      <MenuGroup title="Akun">
-        <MenuLink to="/profil/edit" icon={UserEditIcon} label="Edit profil" />
-        <MenuLink to="/pengaturan" icon={SettingsIcon} label="Pengaturan" />
-        <MenuLink to="/bahasa" icon={GlobeIcon} label="Pilihan bahasa" />
-      </MenuGroup>
-
-      <MenuGroup title="Gear saya">
-        <MenuLink to="/gear-saya" icon={BoxIcon} label="Gear saya" locked={!verified} />
-        <MenuLink to="/tambah-gear" icon={PlusIcon} label="Tambah gear" locked={!verified} />
-      </MenuGroup>
-
-      <MenuGroup title="Aktivitas">
-        <MenuLink to="/aktivitas" icon={HistoryIcon} label="Aktivitas sewa" locked={!verified} />
-      </MenuGroup>
-
-      <MenuGroup title="Bantuan">
-        <MenuLink to="/bantuan" icon={HelpIcon} label="Bantuan & FAQ" />
-      </MenuGroup>
-
-      <button
-        type="button"
-        onClick={logout}
-        className="mt-8 w-full rounded-2xl border border-neutral-300 py-3 font-semibold text-red-700 hover:bg-red-50"
-      >
-        Keluar
-      </button>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { ArrowLeftIcon, ChevronDownIcon } from '../components/icons'
+import { ChevronDownIcon } from '../components/icons'
+import PageHeader from '../components/PageHeader'
 
 const FAQS = [
   {
@@ -30,26 +30,21 @@ const FAQS = [
 
 export default function HelpPage() {
   return (
-    <div className="mx-auto max-w-xl px-5 py-8">
-      <header className="flex items-center gap-3 border-b border-neutral-200 pb-4">
-        <Link
-          to="/profil"
-          aria-label="Kembali"
-          className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </Link>
-        <h1 className="text-2xl font-bold">Bantuan & FAQ</h1>
-      </header>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        title="Bantuan & FAQ"
+        subtitle="Jawaban untuk pertanyaan yang paling sering ditanyakan."
+        back={{ to: '/profil', label: 'Kembali ke profil' }}
+      />
 
-      <div className="mt-2">
+      <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         {FAQS.map(({ q, a }) => (
-          <details key={q} className="group border-b border-neutral-200 py-4">
+          <details key={q} className="group px-5 py-4 open:bg-neutral-50">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
               {q}
-              <ChevronDownIcon className="size-5 shrink-0 transition group-open:rotate-180" />
+              <ChevronDownIcon className="size-5 shrink-0 text-neutral-500 transition group-open:rotate-180" />
             </summary>
-            <p className="mt-2 text-neutral-700">{a}</p>
+            <p className="mt-2 leading-7 text-neutral-700">{a}</p>
           </details>
         ))}
       </div>

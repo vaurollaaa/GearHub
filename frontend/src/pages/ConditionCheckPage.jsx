@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeftIcon, CheckIcon, XIcon } from '../components/icons'
+import FlowShell from '../components/FlowShell'
+import { CheckIcon, XIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
 import { formatRupiah } from '../lib/format'
@@ -29,7 +30,7 @@ function DepositEstimate({ condition, settlement }) {
   )
 
   return (
-    <div className={`flex flex-col gap-1.5 rounded-xl p-4 ${disputed ? 'bg-red-100' : 'bg-neutral-100'}`}>
+    <div className={`flex flex-col gap-1.5 rounded-2xl p-5 ${disputed ? 'bg-red-100' : 'bg-neutral-100'}`}>
       <h2 className={`text-base font-bold ${disputed ? 'text-red-900' : ''}`}>Estimasi deposit</h2>
       {row('Deposit ditahan sejak pembayaran', formatRupiah(settlement.deposit))}
       {lines.map((line) => (
@@ -68,8 +69,8 @@ export default function ConditionCheckPage() {
   const [error, setError] = useState('')
   const [done, setDone] = useState(null) // { wasReturn, message }
 
-  if (loading) return <p className="p-6 text-neutral-600">Memuat...</p>
-  if (loadError) return <p className="p-6 text-red-700">{loadError}</p>
+  if (loading) return <p className="p-10 text-center text-neutral-600">Memuat...</p>
+  if (loadError) return <p className="p-10 text-center text-red-700">{loadError}</p>
 
   const isReturn = rental.status === 'active'
   if (!done && rental.status !== 'pending' && !isReturn) {
@@ -139,7 +140,8 @@ export default function ConditionCheckPage() {
 
   if (done) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
+       <div className="flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
         <span className="flex size-[72px] items-center justify-center rounded-full bg-green-600 text-white">
           <CheckIcon className="size-10" />
         </span>
@@ -154,40 +156,82 @@ export default function ConditionCheckPage() {
         >
           Kembali ke Aktivitas
         </button>
+       </div>
       </div>
     )
   }
 
-  return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col">
-      <header className="flex items-center gap-1 px-2 py-2">
-        <Link
-          to="/aktivitas"
-          aria-label="Kembali"
-          className="flex size-12 items-center justify-center rounded-full hover:bg-neutral-100"
-        >
-          <ArrowLeftIcon />
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold">Cek kondisi</h1>
-          <p className="text-xs text-neutral-600">
-            {isReturn
-              ? 'Cek kelengkapan dan kondisi sebelum dikembalikan'
-              : 'Pastikan kondisi gear sesuai sebelum dibawa'}
-          </p>
-        </div>
-      </header>
-      <hr className="mx-5 border-neutral-300" />
+  const card = 'flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5'
 
-      <div className="flex flex-col gap-5 px-5 py-4">
-        <section className="flex flex-col gap-3 pb-1">
+  const aside = (
+    <>
+      {isReturn && <DepositEstimate condition={condition} settlement={settlement} />}
+
+      {requiresPin && (
+        <section className={card}>
+          <h2 className="text-base font-bold">Kode serah-terima (6 digit)</h2>
+          <p className="text-xs text-neutral-600">
+            Minta kode 6 digit dari pemilik saat serah-terima gear untuk membuktikan pengambilan dua
+            arah.
+          </p>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={pin}
+            onChange={(e) => setPin(sanitizePin(e.target.value))}
+            placeholder="Contoh: 482915"
+            className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-lg tracking-widest focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
+          />
+        </section>
+      )}
+
+      <section className={card}>
+        <h2 className="text-base font-bold">Catatan (opsional)</h2>
+        <textarea
+          value={notes}
+          maxLength={800}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Ada sedikit goresan di bagian..."
+          className="h-32 w-full resize-none rounded-xl border border-neutral-300 bg-white p-3 text-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
+        />
+      </section>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={handleSubmit}
+        disabled={!canConfirm || submitting || uploading}
+        className="h-[52px] w-full rounded-xl bg-brand-yellow font-semibold text-black hover:brightness-95 disabled:opacity-60"
+      >
+        {submitting ? 'Menyimpan...' : isReturn ? 'Konfirmasi pengembalian' : 'Konfirmasi kondisi'}
+      </button>
+    </>
+  )
+
+  return (
+    <FlowShell
+      title="Cek kondisi"
+      subtitle={
+        isReturn
+          ? 'Cek kelengkapan dan kondisi sebelum dikembalikan'
+          : 'Pastikan kondisi gear sesuai sebelum dibawa'
+      }
+      backTo="/aktivitas"
+      aside={aside}
+    >
+        <section className={card}>
           <h2 className="text-base font-bold">Foto kondisi</h2>
           <div
             role="button"
             tabIndex={0}
             onClick={() => !uploading && photos.length < MAX_PHOTOS && fileRef.current?.click()}
             onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
-            className="flex h-[140px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-neutral-500 bg-neutral-100"
+            className="flex h-44 cursor-pointer items-center justify-center rounded-xl border border-dashed border-neutral-400 bg-neutral-50 hover:border-brand-blue"
           >
             {photos.length === 0 ? (
               <div className="flex flex-col items-center gap-1.5 text-neutral-500">
@@ -225,7 +269,7 @@ export default function ConditionCheckPage() {
           <input ref={fileRef} type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
         </section>
 
-        <section className="flex flex-col gap-1">
+        <section className={card + ' !gap-1'}>
           <h2 className="text-base font-bold">Kelengkapan</h2>
           {items.length === 0 ? (
             <p className="text-sm text-neutral-600">Tidak ada data kelengkapan khusus</p>
@@ -254,7 +298,7 @@ export default function ConditionCheckPage() {
           )}
         </section>
 
-        <section className="flex flex-col gap-1">
+        <section className={card + ' !gap-1'}>
           <h2 className="text-base font-bold">Kondisi</h2>
           {CONDITIONS.map((opt) => (
             <label key={opt.value} className="flex cursor-pointer items-center gap-2.5 py-[3px]">
@@ -272,57 +316,6 @@ export default function ConditionCheckPage() {
             </label>
           ))}
         </section>
-
-        {isReturn && <DepositEstimate condition={condition} settlement={settlement} />}
-
-        {requiresPin && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold">Kode serah-terima (6 digit)</h2>
-            <p className="text-xs text-neutral-600">
-              Minta kode 6 digit dari pemilik saat serah-terima gear untuk membuktikan pengambilan dua
-              arah.
-            </p>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={pin}
-              onChange={(e) => setPin(sanitizePin(e.target.value))}
-              placeholder="Contoh: 482915"
-              className="w-full rounded-xl border border-neutral-400 bg-neutral-100 px-4 py-3.5 focus:border-brand-blue focus:outline-none"
-            />
-          </section>
-        )}
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-base font-bold">Catatan (opsional)</h2>
-          <textarea
-            value={notes}
-            maxLength={800}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ada sedikit goresan di bagian..."
-            className="h-[140px] w-full rounded-xl border border-neutral-400 bg-neutral-100 p-4 text-sm focus:border-brand-blue focus:outline-none"
-          />
-        </section>
-      </div>
-
-      <div className="sticky bottom-0 mt-auto bg-white">
-        {error && (
-          <p role="alert" className="px-5 py-1 text-xs text-red-700">
-            {error}
-          </p>
-        )}
-        <div className="px-5 py-3">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!canConfirm || submitting || uploading}
-            className="h-[52px] w-full rounded-xl bg-brand-yellow font-semibold text-black disabled:opacity-60"
-          >
-            {submitting ? 'Menyimpan...' : isReturn ? 'Konfirmasi pengembalian' : 'Konfirmasi kondisi'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </FlowShell>
   )
 }
