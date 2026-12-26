@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AuthField from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import { useAuth } from '../context/AuthContext'
+import { validateEmail, validateName, validatePassword } from '../lib/authValidator'
 
 export default function RegisterPage() {
   const { register } = useAuth()
@@ -14,13 +15,7 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
 
   function validate() {
-    if (fullName.trim().length < 2) return 'Nama lengkap minimal 2 karakter.'
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Format email tidak valid.'
-    if (!email.trim().toLowerCase().endsWith('.ac.id')) {
-      return 'Gunakan email kampus (berakhiran .ac.id).'
-    }
-    if (password.length < 8) return 'Password minimal 8 karakter.'
-    return ''
+    return validateName(fullName) ?? validateEmail(email) ?? validatePassword(password) ?? ''
   }
 
   async function handleSubmit(event) {
@@ -35,7 +30,7 @@ export default function RegisterPage() {
     setSubmitting(true)
     try {
       await register(fullName.trim(), email.trim(), password)
-            navigate('/login', {
+      navigate('/login', {
         replace: true,
         state: { registered: true, email: email.trim() },
       })

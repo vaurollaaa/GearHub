@@ -3,12 +3,10 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   BoxIcon,
   ChevronRightIcon,
-  GlobeIcon,
   HelpIcon,
   HistoryIcon,
   LockIcon,
   PlusIcon,
-  SettingsIcon,
   ShieldIcon,
   UserEditIcon,
 } from '../components/icons'
@@ -19,6 +17,7 @@ import PageHeader from '../components/PageHeader'
 import WalletHistoryDialog from '../components/WalletHistoryDialog'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah, initials } from '../lib/format'
+import { useApi } from '../lib/useApi'
 
 function MenuGroup({ title, children }) {
   return (
@@ -70,6 +69,7 @@ export default function ProfilePage() {
   const justVerified = location.state?.justVerified === true
   const [dialog, setDialog] = useState(null) // 'edit' | 'ledger' | 'help' | 'logout'
   const close = () => setDialog(null)
+  const { data: wallet } = useApi(verified ? '/wallet' : null)
 
   return (
     <div>
@@ -96,6 +96,9 @@ export default function ProfilePage() {
           <div className="rounded-3xl bg-brand-blue p-5 text-white">
             <p className="text-sm opacity-90">Saldo GearHub</p>
             <p className="mt-1 text-3xl font-bold">{formatRupiah(user.balance)}</p>
+            {wallet?.held_deposit > 0 && (
+              <p className="mt-1 text-sm opacity-90">Deposit ditahan: {formatRupiah(wallet.held_deposit)}</p>
+            )}
             {verified && (
               <button
                 type="button"
@@ -145,8 +148,6 @@ export default function ProfilePage() {
           <div className="grid gap-6 md:grid-cols-2">
             <MenuGroup title="Akun">
               <MenuLink icon={UserEditIcon} label="Edit profil" onClick={() => setDialog('edit')} />
-              <MenuLink to="/pengaturan" icon={SettingsIcon} label="Pengaturan" />
-              <MenuLink to="/bahasa" icon={GlobeIcon} label="Pilihan bahasa" />
             </MenuGroup>
 
             <div className="flex flex-col gap-6">

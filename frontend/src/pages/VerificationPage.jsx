@@ -121,9 +121,6 @@ export default function VerificationPage() {
             onChange={setKtmUrl}
           />
           <Tips items={['Tulisan jelas, tidak buram', 'Tidak silau atau terpotong', 'Masih berlaku']} />
-          <p className="mt-4 text-sm text-neutral-600">
-            Ini versi simulasi. Gunakan KTM contoh (dummy), bukan KTM aslimu.
-          </p>
           <button
             type="button"
             disabled={!ktmUrl}

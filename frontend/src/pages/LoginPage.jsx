@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthField from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
 import { useAuth } from '../context/AuthContext'
+import { validateEmail, validatePassword } from '../lib/authValidator'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -21,8 +22,9 @@ export default function LoginPage() {
     event.preventDefault()
     setError('')
 
-    if (!email.trim() || !password) {
-      setError('Email dan password wajib diisi.')
+    const message = validateEmail(email) ?? validatePassword(password)
+    if (message) {
+      setError(message)
       return
     }
 

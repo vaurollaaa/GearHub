@@ -82,9 +82,6 @@ export default function PaymentPage() {
         <p className="mt-2 text-neutral-700">
           Ambil gear sesuai jadwal pickup, lalu lakukan cek kondisi.
         </p>
-        <p className="mt-2 text-xs text-neutral-500">
-          Pembayaran ini simulasi. Tidak ada uang sungguhan yang berpindah.
-        </p>
         <Link
           to="/aktivitas"
           className="mt-6 w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black"
@@ -178,9 +175,6 @@ export default function PaymentPage() {
       >
         {submitting ? 'Memproses...' : 'Bayar'}
       </button>
-      <p className="text-center text-xs text-neutral-500">
-        Pembayaran disimulasikan. Tidak ada uang sungguhan yang berpindah.
-      </p>
     </section>
   )
 

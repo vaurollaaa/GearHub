@@ -3,10 +3,8 @@ import AppLayout from './components/AppLayout'
 import { GuestRoute, ProtectedRoute, RequireVerified } from './components/RouteGuards'
 import ActivityPage from './pages/ActivityPage'
 import AddGearPage from './pages/AddGearPage'
-import ComingSoonPage from './pages/ComingSoonPage'
 import ConditionCheckPage from './pages/ConditionCheckPage'
 import DetailPage from './pages/DetailPage'
-import HelpPage from './pages/HelpPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MyGearsPage from './pages/MyGearsPage'
@@ -31,10 +29,6 @@ function App() {
           <Route path="/beranda" element={<HomePage />} />
           <Route path="/pencarian" element={<SearchPage />} />
           <Route path="/profil" element={<ProfilePage />} />
-          <Route path="/profil/edit" element={<ComingSoonPage title="Edit profil" />} />
-          <Route path="/pengaturan" element={<ComingSoonPage title="Pengaturan" />} />
-          <Route path="/bahasa" element={<ComingSoonPage title="Pilihan bahasa" />} />
-          <Route path="/bantuan" element={<HelpPage />} />
           <Route element={<RequireVerified />}>
             <Route path="/gear-saya" element={<MyGearsPage />} />
             <Route path="/aktivitas" element={<ActivityPage />} />
