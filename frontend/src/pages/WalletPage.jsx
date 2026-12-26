@@ -2,26 +2,7 @@ import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { formatRupiah } from '../lib/format'
 import { useApi } from '../lib/useApi'
-
-const TYPE_LABEL = {
-  OPENING_BALANCE: 'Saldo awal',
-  RENTAL_PAYMENT: 'Pembayaran sewa',
-  DEPOSIT_HOLD: 'Deposit ditahan',
-  DEPOSIT_REFUND: 'Deposit dikembalikan',
-  OWNER_PAYOUT: 'Pendapatan sewa',
-  DAMAGE_COMPENSATION: 'Deposit diterima (kompensasi)',
-  ADJUSTMENT: 'Penyesuaian saldo',
-}
-
-function formatDateTime(value) {
-  return new Date(value).toLocaleString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+import { TYPE_LABEL, formatDateTime } from '../lib/walletUi'
 
 export default function WalletPage() {
   const { data, loading, error } = useApi('/wallet')

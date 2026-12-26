@@ -5,16 +5,45 @@ import FlowShell from '../components/FlowShell'
 import { PinIcon, StarIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah, initials } from '../lib/format'
+import { useLocationPref } from '../lib/locationPref'
+import { gearDistanceLabel } from '../lib/serviceAreas'
 import { useApi } from '../lib/useApi'
 
-const TABS = ['Ringkasan', 'Spesifikasi', 'Kelengkapan', 'Ulasan']
+const TABS = ['Ringkasan', 'Spesifikasi', 'Kelengkapan']
 const CONDITION_LABEL = { sangat_baik: 'Sangat baik', baik: 'Baik' }
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 16V4M7 9l5-5 5 5M5 14v5h14v-5" />
+    </svg>
+  )
+}
+
+function reviewDate(value) {
+  const d = new Date(value)
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function Stars({ rating }) {
+  return (
+    <span className="flex" aria-label={`${rating} dari 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <StarIcon key={n} className={`size-4 ${n <= rating ? 'text-brand-yellow' : 'text-neutral-200'}`} />
+      ))}
+    </span>
+  )
+}
 
 export default function DetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
+  const loc = useLocationPref()
+  const [shareNote, setShareNote] = useState('')
   const { data: gear, loading, error } = useApi(`/gears/${id}`)
   const { data: bookings } = useApi(`/gears/${id}/bookings`)
   const { data: reviews } = useApi(`/gears/${id}/reviews`)
@@ -40,6 +69,23 @@ export default function DetailPage() {
   }
 
   const isOwner = gear.owner.id === user.id
+  const distance = gearDistanceLabel(gear, loc.area, loc.activePoint, loc.usingGps)
+  const distanceText = distance === 'Di area ini' ? distance : `±${distance}`
+
+  async function share() {
+    const text = `Cek ${gear.name} di GearHub (${formatRupiah(gear.price_per_day)}/hari, ${gear.pickup_location}) milik ${gear.owner.full_name}.`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: gear.name, text, url: window.location.href })
+      } else {
+        await navigator.clipboard.writeText(`${text} ${window.location.href}`)
+        setShareNote('Tautan disalin')
+        setTimeout(() => setShareNote(''), 2500)
+      }
+    } catch {
+      // dibatalkan atau tidak didukung: tidak ada yang perlu dilakukan
+    }
+  }
   const reviewList = reviews ?? []
   const rating =
     gear.rating_count > 0 ? `${gear.rating_avg.toFixed(1)} (${gear.rating_count})` : 'Baru'
@@ -60,10 +106,22 @@ export default function DetailPage() {
             <p className="truncate font-semibold">{gear.owner.full_name}</p>
             <p className="flex items-center gap-1 text-sm text-neutral-700">
               <PinIcon className="size-4 shrink-0" />
-              <span className="truncate">{gear.pickup_location}</span>
+              <span className="truncate">
+                {gear.pickup_location} ({distanceText})
+              </span>
             </p>
           </div>
+          <button
+            type="button"
+            onClick={share}
+            aria-label="Bagikan gear"
+            title={shareNote || 'Bagikan gear'}
+            className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100"
+          >
+            <ShareIcon />
+          </button>
         </div>
+        {shareNote && <p role="status" className="-mt-2 text-xs text-green-700">{shareNote}</p>}
 
         <button
           type="button"
@@ -74,9 +132,13 @@ export default function DetailPage() {
         </button>
 
         {isOwner ? (
-          <p className="rounded-xl bg-neutral-100 px-4 py-3 text-center text-sm text-neutral-700">
-            Ini gear milikmu.
-          </p>
+          <button
+            type="button"
+            disabled
+            className="w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black opacity-50"
+          >
+            Ini gear milikmu
+          </button>
         ) : (
           <Link
             to={`/gear/${gear.id}/sewa`}
@@ -142,9 +204,6 @@ export default function DetailPage() {
               }`}
             >
               {name}
-              {name === 'Ulasan' && reviewList.length > 0 && (
-                <span className="ml-1.5 text-xs text-neutral-500">{reviewList.length}</span>
-              )}
             </button>
           ))}
         </div>
@@ -181,27 +240,33 @@ export default function DetailPage() {
               ))}
             </ul>
           )}
-          {tab === 'Ulasan' &&
-            (reviewList.length === 0 ? (
-              <p className="py-6 text-center text-neutral-600">Belum ada ulasan untuk gear ini.</p>
-            ) : (
-              <ul className="divide-y divide-neutral-100">
-                {reviewList.map((r, i) => (
-                  <li key={i} className="py-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-medium">{r.reviewer_name}</p>
-                      <p className="flex items-center gap-1 text-sm">
-                        <StarIcon className="size-4 text-brand-yellow" />
-                        {r.rating}
-                      </p>
-                    </div>
-                    {r.comment && <p className="mt-1 text-sm text-neutral-700">{r.comment}</p>}
-                    <p className="mt-1 text-xs text-neutral-500">{r.created_at}</p>
-                  </li>
-                ))}
-              </ul>
-            ))}
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <h2 className="text-lg font-bold">Ulasan</h2>
+        {reviews == null ? (
+          <p className="mt-3 text-sm text-neutral-600">Memuat ulasan...</p>
+        ) : reviewList.length === 0 ? (
+          <p className="mt-3 text-sm text-neutral-600">
+            Belum ada ulasan. Jadi penyewa pertama yang mengulas gear ini.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {reviewList.map((r, i) => (
+              <li key={i} className="flex flex-col gap-1 py-3.5">
+                <div className="flex items-center gap-3">
+                  <p className="flex-1 text-sm font-semibold">{r.reviewer_name || 'Penyewa'}</p>
+                  {reviewDate(r.created_at) && (
+                    <p className="text-xs text-neutral-500">{reviewDate(r.created_at)}</p>
+                  )}
+                </div>
+                <Stars rating={r.rating} />
+                {r.comment && <p className="text-sm text-neutral-700">{r.comment}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {calendarOpen && (

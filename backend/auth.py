@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, field_validator
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -72,4 +73,28 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def rapikan_nama(cls, value):
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_me(
+    data: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Ubah nama tampilan, seperti dialog Edit profil di Android."""
+    if not data.full_name:
+        raise HTTPException(status_code=422, detail="Nama tidak boleh kosong")
+    current_user.full_name = data.full_name
+    db.commit()
+    db.refresh(current_user)
     return current_user

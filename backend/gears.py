@@ -60,6 +60,8 @@ class SpecOut(BaseModel):
 
 
 class GearDetail(GearCard):
+    latitude: float | None
+    longitude: float | None
     condition: str
     highlights: list[str]
     images: list[str]
@@ -211,7 +213,7 @@ def my_gears(
 ):
     stmt = (
         select(Gear)
-        .where(Gear.owner_id == user.id)
+        .where(Gear.owner_id == user.id, Gear.is_active.is_(True))
         .options(selectinload(Gear.images))
         .order_by(Gear.id.desc())
     )
@@ -244,6 +246,71 @@ def create_gear(
     return to_card(gear)
 
 
+class GearUpdate(BaseModel):
+    """Sama seperti dialog Edit gear di Android: nama, harga, lokasi, dan deskripsi singkat."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=150)
+    price_per_day: int = Field(ge=1, le=10_000_000)
+    pickup_location: str = Field(min_length=1, max_length=200)
+    summary: str = Field(default="", max_length=2000)
+
+
+def owned_gear(db: Session, gear_id: int, user: User) -> Gear:
+    gear = db.scalars(
+        select(Gear).where(Gear.id == gear_id, Gear.is_active.is_(True))
+    ).first()
+    if gear is None:
+        raise HTTPException(status_code=404, detail="Gear tidak ditemukan")
+    if gear.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Ini bukan gear milikmu")
+    return gear
+
+
+@router.put("/{gear_id}", response_model=GearCard)
+def update_gear(
+    gear_id: int,
+    payload: GearUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_verified),
+):
+    gear = owned_gear(db, gear_id, user)
+    if payload.pickup_location != gear.pickup_location:
+        # Titik koordinat lama tidak berlaku lagi untuk lokasi baru (seperti di Android).
+        gear.latitude = None
+        gear.longitude = None
+    gear.name = payload.name
+    gear.price_per_day = payload.price_per_day
+    gear.pickup_location = payload.pickup_location
+    gear.summary = "\n".join(line.strip() for line in payload.summary.splitlines() if line.strip())
+    db.commit()
+    db.refresh(gear)
+    return to_card(gear)
+
+
+@router.delete("/{gear_id}", status_code=204)
+def delete_gear(
+    gear_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_verified),
+):
+    gear = owned_gear(db, gear_id, user)
+    in_use = db.scalars(
+        select(Rental.id).where(
+            Rental.gear_id == gear.id, Rental.status.in_(("pending", "active"))
+        )
+    ).first()
+    if in_use is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Gear ini sedang disewa atau menunggu diambil, jadi belum bisa dihapus.",
+        )
+    # Dihapus lunak: riwayat sewa dan ulasan lama tetap utuh.
+    gear.is_active = False
+    db.commit()
+
+
 @router.get("/{gear_id}", response_model=GearDetail)
 def get_gear(
     gear_id: int,
@@ -263,6 +330,8 @@ def get_gear(
     card = to_card(gear)
     return GearDetail(
         **card.model_dump(),
+        latitude=gear.latitude,
+        longitude=gear.longitude,
         condition=gear.condition,
         highlights=[line for line in (gear.summary or "").splitlines() if line.strip()],
         images=sorted_image_urls(gear),

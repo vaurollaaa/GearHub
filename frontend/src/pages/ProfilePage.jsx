@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   BoxIcon,
@@ -11,7 +12,11 @@ import {
   ShieldIcon,
   UserEditIcon,
 } from '../components/icons'
+import AlertDialog from '../components/AlertDialog'
+import EditProfileDialog from '../components/EditProfileDialog'
+import HelpDialog from '../components/HelpDialog'
 import PageHeader from '../components/PageHeader'
+import WalletHistoryDialog from '../components/WalletHistoryDialog'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah, initials } from '../lib/format'
 
@@ -26,7 +31,7 @@ function MenuGroup({ title, children }) {
   )
 }
 
-function MenuLink({ to, icon: Icon, label, locked }) {
+function MenuLink({ to, icon: Icon, label, locked, onClick }) {
   const content = (
     <>
       <span className={`flex size-9 items-center justify-center rounded-lg ${locked ? 'bg-neutral-100' : 'bg-brand-blue/10 text-brand-blue'}`}>
@@ -44,6 +49,13 @@ function MenuLink({ to, icon: Icon, label, locked }) {
       </div>
     )
   }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-50">
+        {content}
+      </button>
+    )
+  }
   return (
     <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-50">
       {content}
@@ -56,6 +68,8 @@ export default function ProfilePage() {
   const location = useLocation()
   const verified = user.verification_status === 'verified'
   const justVerified = location.state?.justVerified === true
+  const [dialog, setDialog] = useState(null) // 'edit' | 'ledger' | 'help' | 'logout'
+  const close = () => setDialog(null)
 
   return (
     <div>
@@ -83,19 +97,20 @@ export default function ProfilePage() {
             <p className="text-sm opacity-90">Saldo GearHub</p>
             <p className="mt-1 text-3xl font-bold">{formatRupiah(user.balance)}</p>
             {verified && (
-              <Link
-                to="/saldo"
+              <button
+                type="button"
+                onClick={() => setDialog('ledger')}
                 className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/30"
               >
                 Lihat riwayat saldo
                 <ChevronRightIcon className="size-4" />
-              </Link>
+              </button>
             )}
           </div>
 
           <button
             type="button"
-            onClick={logout}
+            onClick={() => setDialog('logout')}
             className="hidden w-full rounded-2xl border border-neutral-300 bg-white py-3 font-semibold text-red-700 hover:bg-red-50 lg:block"
           >
             Keluar
@@ -129,7 +144,7 @@ export default function ProfilePage() {
 
           <div className="grid gap-6 md:grid-cols-2">
             <MenuGroup title="Akun">
-              <MenuLink to="/profil/edit" icon={UserEditIcon} label="Edit profil" />
+              <MenuLink icon={UserEditIcon} label="Edit profil" onClick={() => setDialog('edit')} />
               <MenuLink to="/pengaturan" icon={SettingsIcon} label="Pengaturan" />
               <MenuLink to="/bahasa" icon={GlobeIcon} label="Pilihan bahasa" />
             </MenuGroup>
@@ -146,19 +161,38 @@ export default function ProfilePage() {
             </MenuGroup>
 
             <MenuGroup title="Bantuan">
-              <MenuLink to="/bantuan" icon={HelpIcon} label="Bantuan & FAQ" />
+              <MenuLink icon={HelpIcon} label="Bantuan & FAQ" onClick={() => setDialog('help')} />
             </MenuGroup>
           </div>
 
           <button
             type="button"
-            onClick={logout}
+            onClick={() => setDialog('logout')}
             className="w-full rounded-2xl border border-neutral-300 bg-white py-3 font-semibold text-red-700 hover:bg-red-50 lg:hidden"
           >
             Keluar
           </button>
         </div>
       </div>
+
+      {dialog === 'edit' && <EditProfileDialog onClose={close} />}
+      {dialog === 'ledger' && <WalletHistoryDialog onClose={close} />}
+      {dialog === 'help' && <HelpDialog onClose={close} />}
+      {dialog === 'logout' && (
+        <AlertDialog
+          title="Keluar dari akun?"
+          confirmLabel="Keluar"
+          confirmTone="error"
+          onConfirm={() => {
+            close()
+            logout()
+          }}
+          dismissLabel="Batal"
+          onDismiss={close}
+        >
+          Kamu perlu login lagi untuk menyewa gear.
+        </AlertDialog>
+      )}
     </div>
   )
 }
