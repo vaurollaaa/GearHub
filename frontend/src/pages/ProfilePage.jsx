@@ -22,8 +22,8 @@ import { useApi } from '../lib/useApi'
 function MenuGroup({ title, children }) {
   return (
     <section>
-      <h2 className="mb-2 px-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">{title}</h2>
-      <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <h2 className="mb-2 px-1 text-sm font-semibold text-black lg:uppercase lg:tracking-wide lg:text-neutral-500">{title}</h2>
+      <div className="divide-y divide-neutral-300/70 overflow-hidden rounded-2xl bg-neutral-100 lg:divide-neutral-100 lg:border lg:border-neutral-200 lg:bg-white">
         {children}
       </div>
     </section>
@@ -75,13 +75,13 @@ export default function ProfilePage() {
     <div>
       <PageHeader title="Profil" />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-8">
-          <div className="flex flex-col items-center rounded-3xl border border-neutral-200 bg-white p-6 text-center">
-            <span className="flex size-28 items-center justify-center rounded-3xl bg-linear-to-b from-brand-yellow to-amber-700 text-4xl font-bold text-white">
+          <div className="flex flex-col items-center text-center lg:rounded-3xl lg:border lg:border-neutral-200 lg:bg-white lg:p-6">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-linear-to-b from-brand-yellow to-amber-700 text-2xl font-bold text-white lg:size-28 lg:rounded-3xl lg:text-4xl">
               {initials(user.full_name)}
             </span>
-            <p className="mt-4 text-xl font-bold">{user.full_name}</p>
+            <p className="mt-3 text-lg font-bold lg:mt-4 lg:text-xl">{user.full_name}</p>
             <p className="break-all text-sm text-neutral-600">{user.email}</p>
             <span
               className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -93,7 +93,23 @@ export default function ProfilePage() {
             </span>
           </div>
 
-          <div className="rounded-3xl bg-brand-blue p-5 text-white">
+          <div className="flex flex-col items-center gap-1 lg:hidden">
+            {verified && (
+              <button
+                type="button"
+                onClick={() => setDialog('ledger')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-1.5 text-xs font-semibold"
+              >
+                Saldo: {formatRupiah(user.balance)}
+                <ChevronRightIcon className="size-3.5" />
+              </button>
+            )}
+            {wallet?.held_deposit > 0 && (
+              <p className="text-xs text-neutral-600">Deposit ditahan: {formatRupiah(wallet.held_deposit)}</p>
+            )}
+          </div>
+
+          <div className="hidden rounded-3xl bg-brand-blue p-5 text-white lg:block">
             <p className="text-sm opacity-90">Saldo GearHub</p>
             <p className="mt-1 text-3xl font-bold">{formatRupiah(user.balance)}</p>
             {wallet?.held_deposit > 0 && (

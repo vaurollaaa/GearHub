@@ -151,10 +151,20 @@ export default function DetailPage() {
     </>
   )
 
+  const mobileCta = isOwner ? (
+    <button type="button" disabled className="w-full rounded-xl bg-brand-yellow py-3.5 text-base font-semibold text-black opacity-50">
+      Ini gear milikmu
+    </button>
+  ) : (
+    <Link to={`/gear/${gear.id}/sewa`} className="block w-full rounded-xl bg-brand-yellow py-3.5 text-center text-base font-semibold text-black">
+      Ajukan sewa
+    </Link>
+  )
+
   return (
-    <FlowShell title="Detail gear" subtitle={gear.name} onBack={goBack} aside={aside} width="max-w-6xl">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-3 sm:p-4">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-neutral-100">
+    <FlowShell title="Detail gear" subtitle={gear.name} onBack={goBack} aside={aside} asideDesktopOnly footer={mobileCta} footerMobileOnly width="max-w-6xl" floatingBack>
+      <div className="-mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-neutral-200 lg:bg-white lg:p-4">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-b-3xl bg-neutral-200 lg:rounded-xl lg:bg-neutral-100">
           <img
             src={gear.images[slide]}
             alt={gear.name}
@@ -162,7 +172,7 @@ export default function DetailPage() {
           />
         </div>
         {gear.images.length > 1 && (
-          <div className="mt-3 flex gap-2 overflow-x-auto">
+          <div className="mt-3 flex gap-2 overflow-x-auto px-4 sm:px-6 lg:px-0">
             {gear.images.map((url, i) => (
               <button
                 key={url}
@@ -181,15 +191,47 @@ export default function DetailPage() {
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 flex-1 text-2xl font-bold leading-tight">{gear.name}</h1>
-        <p className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-semibold ring-1 ring-neutral-200">
+        <h1 className="min-w-0 flex-1 text-xl font-bold uppercase leading-tight lg:text-2xl lg:normal-case">{gear.name}</h1>
+        <p className="hidden items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-semibold ring-1 ring-neutral-200 lg:flex">
           <StarIcon className="size-4 text-brand-yellow" />
           {rating}
         </p>
       </div>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white">
-        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-3">
+      <div className="-mt-2 flex flex-col gap-3 lg:hidden">
+        <div className="flex items-center justify-between">
+          <p className="text-3xl font-bold">
+            {formatRupiah(gear.price_per_day)}
+            <span className="text-sm font-normal text-neutral-600">/hari</span>
+          </p>
+          <p className="flex items-center gap-1 text-sm font-semibold">
+            <StarIcon className="size-4 text-brand-yellow" />
+            {rating}
+          </p>
+        </div>
+        <button type="button" onClick={() => setCalendarOpen(true)} className="w-fit text-sm text-neutral-700 underline">
+          Cek ketersediaan
+        </button>
+        <div className="flex items-center gap-3 border-t border-neutral-100 pt-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-b from-brand-yellow to-amber-600 text-base font-bold text-white">
+            {initials(gear.owner.full_name)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{gear.owner.full_name}</p>
+            <p className="flex items-center gap-1 text-sm text-neutral-700">
+              <PinIcon className="size-4 shrink-0" />
+              <span className="truncate">{gear.pickup_location} ({distanceText})</span>
+            </p>
+          </div>
+          <button type="button" onClick={share} aria-label="Bagikan gear" className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100">
+            <ShareIcon />
+          </button>
+        </div>
+        {shareNote && <p role="status" className="text-xs text-green-700">{shareNote}</p>}
+      </div>
+
+      <section className="lg:rounded-2xl lg:border lg:border-neutral-200 lg:bg-white">
+        <div role="tablist" className="flex gap-2 overflow-x-auto lg:gap-1 lg:border-b lg:border-neutral-200 lg:px-3">
           {TABS.map((name) => (
             <button
               key={name}
@@ -197,10 +239,10 @@ export default function DetailPage() {
               role="tab"
               aria-selected={tab === name}
               onClick={() => setTab(name)}
-              className={`shrink-0 px-4 py-3.5 text-sm font-medium ${
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium lg:rounded-none lg:py-3.5 ${
                 tab === name
-                  ? 'border-b-[3px] border-brand-blue font-bold text-brand-blue'
-                  : 'text-neutral-500 hover:text-black'
+                  ? 'bg-neutral-100 font-bold text-black lg:border-b-[3px] lg:border-brand-blue lg:bg-transparent lg:text-brand-blue'
+                  : 'text-neutral-400 hover:text-black lg:text-neutral-500'
               }`}
             >
               {name}
@@ -208,7 +250,7 @@ export default function DetailPage() {
           ))}
         </div>
 
-        <div className="min-h-40 p-5">
+        <div className="min-h-24 py-4 lg:min-h-40 lg:p-5">
           {tab === 'Ringkasan' && (
             <>
               <ul className="list-disc space-y-1.5 pl-5 leading-7">
@@ -243,7 +285,7 @@ export default function DetailPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+      <section className="border-t border-neutral-200 pt-4 lg:rounded-2xl lg:border lg:bg-white lg:p-5">
         <h2 className="text-lg font-bold">Ulasan</h2>
         {reviews == null ? (
           <p className="mt-3 text-sm text-neutral-600">Memuat ulasan...</p>

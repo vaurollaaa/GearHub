@@ -20,10 +20,10 @@ const STATUS_LABEL = { pending: 'Menunggu', active: 'Sedang disewa' }
 function SectionHeader({ title, to, linkLabel = 'Lihat semua' }) {
   return (
     <div className="flex items-center">
-      <h2 className="flex-1 text-xl font-bold lg:text-2xl">{title}</h2>
+      <h2 className="flex-1 text-lg font-bold lg:text-2xl">{title}</h2>
       <Link to={to} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10">
-        {linkLabel}
-        <ArrowRightIcon className="size-4" />
+        <span className="hidden lg:inline">{linkLabel}</span>
+        <ArrowRightIcon className="size-5 lg:size-4" aria-label={linkLabel} />
       </Link>
     </div>
   )
@@ -54,9 +54,9 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="-mx-4 -mt-5 flex flex-col gap-0 sm:-mx-6 lg:mx-0 lg:mt-0 lg:gap-10">
       <section
-        className="relative overflow-hidden rounded-3xl bg-brand-blue p-5 text-white sm:p-8 lg:p-10"
+        className="relative overflow-hidden bg-brand-blue px-4 pb-10 pt-5 text-white sm:px-6 lg:rounded-3xl lg:p-10"
         style={{
           backgroundImage:
             'radial-gradient(circle at 96% 6%, rgba(245,197,66,0.55), rgba(245,197,66,0) 40%), radial-gradient(circle at 2% 90%, rgba(245,197,66,0.45), rgba(245,197,66,0) 30%)',
@@ -91,14 +91,29 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-8 grid items-center gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div>
-            <h1 className="text-3xl font-bold leading-tight sm:text-4xl">Punya ide, tapi belum punya gear?</h1>
-            <p className="mt-3 max-w-xl text-base opacity-95">
+        <form onSubmit={submitSearch} className="mt-4 flex items-center gap-2 rounded-lg bg-white px-3 shadow-sm lg:hidden">
+          <SearchIcon className="size-5 shrink-0 text-neutral-500" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari gear..."
+            aria-label="Cari gear"
+            className="min-w-0 flex-1 bg-transparent py-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+          />
+        </form>
+
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 lg:mt-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold leading-tight sm:text-2xl lg:text-4xl lg:font-bold">Punya ide, tapi belum punya gear?</h1>
+            <p className="mt-2 max-w-xl text-sm opacity-95 lg:mt-3 lg:text-base">
               Temukan perlengkapan yang kamu butuhkan untuk project berikutnya.
             </p>
+            <Link to="/pencarian" className="mt-4 inline-block rounded-full bg-white px-5 py-2 text-sm font-semibold text-brand-blue lg:hidden">
+              Telusuri
+            </Link>
 
-            <form onSubmit={submitSearch} className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-1.5 shadow-lg">
+            <form onSubmit={submitSearch} className="mt-6 hidden max-w-xl items-center gap-2 rounded-2xl bg-white p-1.5 shadow-lg lg:flex">
               <SearchIcon className="ml-3 size-5 shrink-0 text-neutral-500" />
               <input
                 type="search"
@@ -116,31 +131,32 @@ export default function HomePage() {
           <img
             src="/gears/cat_kamera.webp"
             alt=""
-            className="mx-auto hidden h-52 object-contain drop-shadow-2xl sm:block lg:h-64"
+            className="mx-auto h-24 object-contain drop-shadow-2xl sm:h-36 lg:h-64"
           />
         </div>
       </section>
 
-      <section className="flex flex-col gap-4">
+      <div className="relative -mt-6 flex flex-col gap-6 rounded-t-3xl bg-white px-4 pb-4 pt-5 sm:px-6 lg:mt-0 lg:gap-10 lg:rounded-none lg:bg-transparent lg:p-0">
+      <section className="flex flex-col gap-3 lg:gap-4">
         <SectionHeader title="Kategori" to="/pencarian" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
           {CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => navigate(`/pencarian?kategori=${c}`)}
-              className="group flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left transition hover:border-brand-blue/40 hover:shadow-md sm:flex-col sm:gap-2 sm:p-4 sm:text-center"
+              className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center transition lg:w-auto lg:gap-2 lg:rounded-2xl lg:border lg:border-neutral-200 lg:bg-white lg:p-4 lg:hover:border-brand-blue/40 lg:hover:shadow-md"
             >
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:h-28 sm:w-full">
+              <span className="flex size-[76px] shrink-0 items-center justify-center rounded-xl bg-neutral-100 lg:h-28 lg:w-full">
                 <img src={CATEGORY_IMAGE[c]} alt="" className="size-full object-contain p-2 transition group-hover:scale-105" />
               </span>
-              <span className="text-base font-semibold">{c}</span>
+              <span className="text-xs font-medium lg:text-base lg:font-semibold">{c}</span>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="flex flex-col gap-4">
+      <section className="flex flex-col gap-3 lg:gap-4">
         <SectionHeader title="Terdekat untukmu" to="/pencarian" />
         {loading && gears.length === 0 ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
@@ -157,18 +173,19 @@ export default function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4">
             {nearby.map(({ gear }) => (
               <GearTile
                 key={gear.id}
                 gear={gear}
                 distanceLabel={gearDistanceLabel(gear, loc.area, loc.activePoint, loc.usingGps)}
-                className="h-full"
+                className="w-40 shrink-0 lg:w-auto"
               />
             ))}
           </div>
         )}
       </section>
+      </div>
 
       {sheet === 'location' && <LocationDialog onClose={() => setSheet(null)} />}
 
