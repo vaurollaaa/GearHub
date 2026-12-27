@@ -64,7 +64,7 @@ export default function AddGearPage() {
     name: '',
     category: '',
     summary: '',
-    condition: 'sangat_baik',
+    condition: '',
     price: '',
     availableFrom: '',
     availableUntil: '',
@@ -93,16 +93,24 @@ export default function AddGearPage() {
 
   function validateStep(n) {
     if (n === 1) {
-      if (photos.length === 0) return 'Tambahkan minimal 1 foto barang.'
+      if (photos.length === 0) return 'Minimal 1 foto wajib diupload'
       if (photos.some((p) => p.uploading)) return 'Tunggu sampai semua foto selesai diunggah.'
-      if (form.name.trim().length < 3) return 'Nama barang minimal 3 karakter.'
-      if (!form.category) return 'Pilih kategori.'
-      if (form.summary.trim().length < 10) return 'Ringkasan minimal 10 karakter.'
+      const name = form.name.trim()
+      if (!name) return 'Nama gear wajib diisi'
+      if (name.length < 3) return 'Nama gear minimal 3 karakter'
+      if (!form.category) return 'Kategori wajib dipilih'
+      const summary = form.summary.trim()
+      if (!summary) return 'Deskripsi wajib diisi'
+      if (summary.length < 10) return 'Deskripsi minimal 10 karakter'
     }
     if (n === 2) {
-      if (specs.some((s) => Boolean(s.name.trim()) !== Boolean(s.value.trim()))) {
-        return 'Lengkapi nama dan deskripsi pada setiap spesifikasi, atau hapus barisnya.'
+      if (specs.length === 0) return 'Minimal 1 spesifikasi wajib diisi'
+      if (specs.some((s) => !s.name.trim() || !s.value.trim())) {
+        return 'Nama dan deskripsi setiap spesifikasi wajib diisi'
       }
+      if (items.length === 0) return 'Minimal 1 kelengkapan wajib diisi'
+      if (items.some((i) => !i.name.trim())) return 'Nama item kelengkapan wajib diisi'
+      if (!form.condition) return 'Kondisi wajib dipilih'
     }
     if (n === 3) {
       const price = Number(form.price)
@@ -110,11 +118,10 @@ export default function AddGearPage() {
       if (price < MIN_PRICE || price > MAX_PRICE) {
         return `Harga antara ${formatRupiah(MIN_PRICE)} sampai ${formatRupiah(MAX_PRICE)}`
       }
-      if (!form.availableFrom || !form.availableUntil) return 'Isi tanggal mulai dan tanggal akhir.'
-      if (form.availableFrom < today) return 'Tanggal mulai tidak boleh di masa lalu.'
-      if (form.availableUntil < form.availableFrom) {
-        return 'Tanggal akhir tidak boleh sebelum tanggal mulai.'
-      }
+      if (!form.availableFrom) return 'Tanggal mulai wajib diisi'
+      if (!form.availableUntil) return 'Tanggal akhir wajib diisi'
+      if (form.availableFrom < today) return 'Tanggal mulai tidak boleh di masa lalu'
+      if (form.availableUntil < form.availableFrom) return 'Tanggal akhir sebelum mulai'
       if (!form.location) return 'Lokasi pengambilan wajib dipilih'
     }
     return ''

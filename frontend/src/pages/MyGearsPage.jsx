@@ -80,7 +80,7 @@ export default function MyGearsPage() {
   return (
     <div>
       <PageHeader
-        title="Gear saya"
+        title="Gear Saya"
         subtitle="Semua gear yang kamu sewakan."
         back={{ to: '/profil', label: 'Kembali ke profil' }}
         action={

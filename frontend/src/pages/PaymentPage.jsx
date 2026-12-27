@@ -5,12 +5,30 @@ import { CheckIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
 import { formatRupiah } from '../lib/format'
+import { daysBetween } from '../lib/rentDates'
 import { useApi } from '../lib/useApi'
 
 const METHOD_LABEL = {
   wallet: 'Saldo GearHub',
   qris: 'QRIS',
   virtual_account: 'Virtual Account',
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-neutral-600">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
+  )
+}
+
+function formatLongDate(iso) {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
 }
 
 function Row({ label, value }) {
@@ -59,42 +77,38 @@ export default function PaymentPage() {
   }
 
   if (result) {
-    const outsidePayment = result.rental_price + result.service_fee
+    const days = daysBetween(result.start_date, result.end_date)
     return (
       <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
-       <div className="flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
-        <span className="flex size-16 items-center justify-center rounded-full bg-green-600 text-white">
-          <CheckIcon className="size-8" />
-        </span>
-        <h1 className="mt-4 text-2xl font-bold">Pembayaran berhasil</h1>
-        {result.payment_method === 'wallet' ? (
-          <p className="mt-2 text-neutral-700">
-            Total {formatRupiah(result.total_amount)} dibayar dengan Saldo GearHub, termasuk deposit{' '}
-            {formatRupiah(result.deposit_amount)} yang ditahan sampai sewa selesai.
+        <div className="flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
+          <span className="flex size-24 items-center justify-center rounded-full bg-green-600 text-white">
+            <CheckIcon className="size-12" />
+          </span>
+          <h1 className="mt-4 text-2xl font-bold">Pembayaran berhasil</h1>
+          <p className="mt-2 text-neutral-600">Pengajuan sewa kamu sudah kami terima.</p>
+          <p className="mt-4 w-full rounded-xl bg-brand-blue/10 p-4 text-sm text-brand-blue">
+            Segera lakukan pengecekan kondisi gear melalui menu Aktivitas saat pengambilan barang.
           </p>
-        ) : (
-          <p className="mt-2 text-neutral-700">
-            Sewa dan biaya layanan {formatRupiah(outsidePayment)} dibayar dengan{' '}
-            {METHOD_LABEL[result.payment_method]}. Deposit {formatRupiah(result.deposit_amount)}{' '}
-            diambil dari Saldo GearHub dan ditahan sampai sewa selesai.
-          </p>
-        )}
-        <p className="mt-2 text-neutral-700">
-          Ambil gear sesuai jadwal pickup, lalu lakukan cek kondisi.
-        </p>
-        <Link
-          to="/aktivitas"
-          className="mt-6 w-full rounded-2xl bg-brand-yellow py-3.5 text-lg font-semibold text-black"
-        >
-          Lihat aktivitas
-        </Link>
-        <Link to="/saldo" className="mt-3 text-sm text-neutral-600 underline">
-          Lihat riwayat saldo
-        </Link>
-        <Link to="/beranda" className="mt-2 text-sm text-neutral-600 underline">
-          Kembali ke Beranda
-        </Link>
-       </div>
+
+          <div className="mt-5 flex w-full flex-col gap-2 rounded-xl bg-neutral-100 p-4 text-left">
+            <p className="font-semibold">{result.gear_name}</p>
+            <InfoRow label="Pickup" value={formatLongDate(result.start_date)} />
+            <InfoRow label="Return" value={formatLongDate(result.end_date)} />
+            <InfoRow label="Durasi" value={`${days} hari`} />
+            <InfoRow label="Metode" value={METHOD_LABEL[result.payment_method] ?? '-'} />
+            <InfoRow label="Total" value={formatRupiah(result.total_amount)} />
+          </div>
+
+          <Link
+            to="/beranda"
+            className="mt-6 w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95"
+          >
+            Kembali ke beranda
+          </Link>
+          <Link to="/aktivitas" className="mt-3 text-sm font-medium text-brand-blue">
+            Lihat aktivitas
+          </Link>
+        </div>
       </div>
     )
   }
@@ -106,16 +120,19 @@ export default function PaymentPage() {
     {
       value: 'wallet',
       label: 'Saldo GearHub',
-      sub: walletTooLow
-        ? `${formatRupiah(user.balance)} (saldo tidak cukup)`
-        : formatRupiah(user.balance),
+      sub: walletTooLow ? 'Saldo tidak cukup' : formatRupiah(user.balance),
       disabled: walletTooLow,
     },
-    { value: 'qris', label: 'QRIS', sub: 'Gopay / OVO / Dana', disabled: depositTooLow },
+    {
+      value: 'qris',
+      label: 'QRIS',
+      sub: depositTooLow ? 'Saldo kurang untuk deposit' : 'Gopay / OVO / Dana',
+      disabled: depositTooLow,
+    },
     {
       value: 'virtual_account',
       label: 'Virtual Account',
-      sub: 'BCA / Mandiri / BRI',
+      sub: depositTooLow ? 'Saldo kurang untuk deposit' : 'BCA / Mandiri / BRI',
       disabled: depositTooLow,
     },
   ]
@@ -173,7 +190,7 @@ export default function PaymentPage() {
         disabled={!quote || submitting || selectedBlocked}
         className="w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50"
       >
-        {submitting ? 'Memproses...' : 'Bayar'}
+        {submitting ? 'Memproses pembayaran...' : 'Bayar'}
       </button>
     </section>
   )

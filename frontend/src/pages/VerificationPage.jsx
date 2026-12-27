@@ -38,6 +38,7 @@ export default function VerificationPage() {
     phone: '',
   })
   const [error, setError] = useState('')
+  const [attempted, setAttempted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const currentMonth = new Date().toISOString().slice(0, 7)
@@ -48,15 +49,28 @@ export default function VerificationPage() {
 
   function goBack() {
     setError('')
+    setAttempted(false)
     if (step > 1) setStep(step - 1)
     else navigate('/profil')
   }
 
+  const required = (value) => (attempted && !String(value).trim() ? 'Wajib diisi' : undefined)
+
+  function next(target, ok) {
+    if (!ok) {
+      setAttempted(true)
+      return
+    }
+    setAttempted(false)
+    setStep(target)
+  }
+
   function validateForm() {
+    if (![form.fullName, form.nim, form.campus, form.validUntil, form.phone].every((x) => String(x).trim())) {
+      return 'Wajib diisi'
+    }
     if (form.fullName.trim().length < 2) return 'Nama lengkap minimal 2 karakter.'
     if (!/^\d{5,20}$/.test(form.nim.trim())) return 'NIM harus berupa angka.'
-    if (!form.campus) return 'Pilih kampus kamu.'
-    if (!form.validUntil) return 'Isi masa berlaku KTM.'
     if (!/^(\+62|62|0)8\d{8,12}$/.test(form.phone.replace(/[\s-]/g, ''))) {
       return 'Nomor telepon tidak valid (contoh: 081234567891).'
     }
@@ -67,7 +81,8 @@ export default function VerificationPage() {
     event.preventDefault()
     const message = validateForm()
     if (message) {
-      setError(message)
+      setAttempted(true)
+      setError(message === 'Wajib diisi' ? '' : message)
       return
     }
 
@@ -101,7 +116,7 @@ export default function VerificationPage() {
 
   return (
     <FlowShell
-      title={step === 3 ? 'Cek data' : 'Verifikasi KTM'}
+      title="Verifikasi KTM"
       subtitle={`Langkah ${step} dari ${STEPS.length}`}
       onBack={goBack}
       width="max-w-2xl"
@@ -120,11 +135,11 @@ export default function VerificationPage() {
             url={ktmUrl}
             onChange={setKtmUrl}
           />
+          {attempted && !ktmUrl && <p className="mt-2 text-sm text-red-700">Foto KTM wajib diupload</p>}
           <Tips items={['Tulisan jelas, tidak buram', 'Tidak silau atau terpotong', 'Masih berlaku']} />
           <button
             type="button"
-            disabled={!ktmUrl}
-            onClick={() => setStep(2)}
+            onClick={() => next(2, Boolean(ktmUrl))}
             className={buttonClass}
           >
             Lanjut
@@ -141,11 +156,11 @@ export default function VerificationPage() {
             url={selfieUrl}
             onChange={setSelfieUrl}
           />
+          {attempted && !selfieUrl && <p className="mt-2 text-sm text-red-700">Foto selfie wajib diupload</p>}
           <Tips items={['Cahaya cukup terang', 'Lepas masker dan kacamata hitam']} />
           <button
             type="button"
-            disabled={!selfieUrl}
-            onClick={() => setStep(3)}
+            onClick={() => next(3, Boolean(selfieUrl))}
             className={buttonClass}
           >
             Lanjut
@@ -155,24 +170,27 @@ export default function VerificationPage() {
 
       {step === 3 && (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col">
-          <p className="text-sm text-neutral-600">Isi data sesuai KTM-mu.</p>
+          <h2 className="text-xl font-semibold">Cek data</h2>
+          <p className="mt-1 text-sm text-neutral-600">Isi data sesuai KTM-mu.</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             <FormField
               id="full-name"
               label="Nama lengkap"
+              error={required(form.fullName)}
               value={form.fullName}
               onChange={setField('fullName')}
               autoComplete="name"
             />
             <FormField
               id="nim"
-              label="NIM"
+              label="NIM / NRP / NPM"
+              error={required(form.nim)}
               value={form.nim}
               onChange={setField('nim')}
               inputMode="numeric"
               placeholder="00000123456"
             />
-            <FormField id="campus" label="Kampus" value={form.campus} onChange={setField('campus')}>
+            <FormField id="campus" label="Kampus" error={required(form.campus)} value={form.campus} onChange={setField('campus')}>
               <option value="">Pilih kampus</option>
               {CAMPUSES.map((name) => (
                 <option key={name} value={name}>
@@ -184,6 +202,7 @@ export default function VerificationPage() {
               id="valid-until"
               label="KTM berlaku sampai"
               type="month"
+              error={required(form.validUntil)}
               min={currentMonth}
               value={form.validUntil}
               onChange={setField('validUntil')}
@@ -191,7 +210,8 @@ export default function VerificationPage() {
             />
             <FormField
               id="phone"
-              label="Nomor Telepon"
+              label="Nomor telepon"
+              error={required(form.phone)}
               type="tel"
               inputMode="tel"
               autoComplete="tel"
