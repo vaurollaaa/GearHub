@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FlowShell from '../components/FlowShell'
+import QrScannerDialog from '../components/QrScannerDialog'
 import { CheckIcon, XIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../lib/api'
@@ -12,6 +13,7 @@ import {
   sanitizePin,
   settleDeposit,
 } from '../lib/rentalUi'
+import { parseQrPayload } from '../lib/qrScan'
 import { uploadPhoto } from '../lib/uploadPhotos'
 import { useApi } from '../lib/useApi'
 
@@ -65,9 +67,23 @@ export default function ConditionCheckPage() {
   const [condition, setCondition] = useState('baik')
   const [notes, setNotes] = useState('')
   const [pin, setPin] = useState('')
+  const [scanOpen, setScanOpen] = useState(false)
+  const [qrPin, setQrPin] = useState(null) // kode dari QR yang berhasil dipindai
+  const [qrError, setQrError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null) // { wasReturn, message }
+
+  const handleScan = useCallback(
+    (raw) => {
+      const scanned = parseQrPayload(raw, Number(id))
+      setScanOpen(false)
+      setQrError(scanned == null)
+      setQrPin(scanned)
+      if (scanned) setPin(scanned)
+    },
+    [id],
+  )
 
   if (loading) return <p className="p-10 text-center text-neutral-600">Memuat...</p>
   if (loadError) return <p className="p-10 text-center text-red-700">{loadError}</p>
@@ -183,8 +199,29 @@ export default function ConditionCheckPage() {
             placeholder="Contoh: 482915"
             className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-lg tracking-widest focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setQrError(false)
+              setScanOpen(true)
+            }}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 text-sm font-semibold hover:border-brand-blue hover:text-brand-blue"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16" />
+            </svg>
+            {qrPin && qrPin === pin ? 'Scan ulang QR' : 'Scan QR'}
+          </button>
+          {qrPin && qrPin === pin && (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+              <CheckIcon className="size-4" />
+              QR berhasil dipindai. Kode serah-terima sudah terisi, lanjutkan dengan tombol konfirmasi di bawah.
+            </p>
+          )}
+          {qrError && <p className="text-sm text-red-700">QR tidak cocok dengan sewa ini</p>}
         </section>
       )}
+      {scanOpen && <QrScannerDialog onResult={handleScan} onClose={() => setScanOpen(false)} />}
 
       <section className={card}>
         <h2 className="text-base font-bold">Catatan (opsional)</h2>
