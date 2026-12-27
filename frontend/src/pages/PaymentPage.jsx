@@ -139,7 +139,7 @@ export default function PaymentPage() {
   const selectedBlocked = methods.find((m) => m.value === method)?.disabled ?? false
 
   const summary = (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5">
+    <section className="flex flex-col gap-3 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5">
       <h2 className="text-lg font-bold">Rincian pembayaran</h2>
       {quote ? (
         <div>
@@ -197,7 +197,7 @@ export default function PaymentPage() {
 
   return (
     <FlowShell title="Pembayaran" backTo={`/gear/${id}/sewa`} aside={summary}>
-      <fieldset className="rounded-2xl border border-neutral-200 bg-white p-5">
+      <fieldset className="sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5">
         <legend className="sr-only">Metode pembayaran</legend>
         <h2 className="text-lg font-bold">Metode pembayaran</h2>
         <div className="mt-3 flex flex-col gap-3">

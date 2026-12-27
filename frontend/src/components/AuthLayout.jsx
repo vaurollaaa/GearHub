@@ -39,8 +39,8 @@ export default function AuthLayout({ title, backTo, children }) {
         </h1>
       </section>
 
-      <section className="relative -mt-8 flex-1 rounded-t-[2rem] bg-white px-6 pb-10 pt-10 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:rounded-none lg:px-16">
-        <div className="mx-auto w-full max-w-md">{children}</div>
+      <section className="relative -mt-8 flex flex-1 flex-col rounded-t-[2rem] bg-white px-6 pb-8 pt-10 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:rounded-none lg:px-16">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:flex-none">{children}</div>
       </section>
     </div>
   )

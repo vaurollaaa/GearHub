@@ -90,7 +90,7 @@ function SummaryRow({ label, value }) {
 
 function Card({ title, children }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5">
+    <section className="flex flex-col gap-3 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5">
       {title && <h2 className="text-lg font-bold">{title}</h2>}
       {children}
     </section>
@@ -225,7 +225,7 @@ export default function RentRequestPage() {
 
   return (
     <FlowShell title="Ajukan sewa" backTo={`/gear/${id}`} aside={isOwner ? null : summary}>
-      <div className="flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
+      <div className="flex items-center gap-4 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-4">
         <div className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:size-28">
           <img src={gear.images[0]} alt={gear.name} className="size-full object-contain p-2" />
         </div>

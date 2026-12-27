@@ -82,7 +82,7 @@ function CategoryChip({ label, selected, onClick }) {
       type="button"
       onClick={onClick}
       className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
-        selected ? 'bg-brand-blue text-white' : 'border border-neutral-300 bg-white hover:border-brand-blue'
+        selected ? 'bg-neutral-900 text-white sm:bg-brand-blue' : 'border border-neutral-200 bg-white text-neutral-400 hover:border-brand-blue sm:border-neutral-300 sm:text-black'
       }`}
     >
       {label}
@@ -136,7 +136,7 @@ export default function SearchPage() {
           <button
             type="button"
             onClick={() => setSheet('location')}
-            className="flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold hover:border-brand-blue"
+            className="flex items-center gap-2 py-1 text-base font-medium sm:rounded-full sm:border sm:border-neutral-300 sm:bg-white sm:px-4 sm:py-2 sm:text-sm sm:font-semibold sm:hover:border-brand-blue"
           >
             <PinIcon className="size-4 text-brand-blue" />
             {loc.area}
@@ -162,10 +162,12 @@ export default function SearchPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <CategoryChip label="Semua" selected={criteria.category == null} onClick={() => update({ category: null })} />
-        {CATEGORIES.map((c) => (
-          <CategoryChip key={c} label={c} selected={criteria.category === c} onClick={() => update({ category: c })} />
-        ))}
+        <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:contents">
+          <CategoryChip label="Semua" selected={criteria.category == null} onClick={() => update({ category: null })} />
+          {CATEGORIES.map((c) => (
+            <CategoryChip key={c} label={c} selected={criteria.category === c} onClick={() => update({ category: c })} />
+          ))}
+        </div>
         <span className="mx-1 hidden h-6 w-px bg-neutral-300 sm:block" />
         <ControlPill
           label="Filter"

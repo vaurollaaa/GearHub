@@ -112,7 +112,7 @@ export default function VerificationPage() {
 
   const buttonClass =
     'mt-8 w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50'
-  const card = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-8'
+  const card = 'sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-8'
 
   return (
     <FlowShell

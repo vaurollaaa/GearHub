@@ -95,7 +95,7 @@ export default function MyGearsPage() {
       />
 
       {loading && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-[290px] animate-pulse rounded-2xl border border-neutral-200 bg-neutral-100" />
           ))}
@@ -115,7 +115,7 @@ export default function MyGearsPage() {
         </div>
       )}
       {gears && gears.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {gears.map((gear) => (
             <div key={gear.id} className="flex flex-col gap-2">
               <GearCard gear={gear} className="flex-1" />

@@ -20,7 +20,7 @@ export default function FlowShell({
   const maxW = width ?? (narrow ? 'max-w-xl' : 'max-w-5xl')
   const navigate = useNavigate()
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-white sm:bg-neutral-50">
       {floatingBack && (
         <button
           type="button"
@@ -56,7 +56,7 @@ export default function FlowShell({
           aside ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]' : ''
         }`}
       >
-        <div className="flex min-w-0 flex-col gap-5">{children}</div>
+        <div className="flex min-w-0 flex-col gap-6 sm:gap-5">{children}</div>
         {aside && <div className={`${asideDesktopOnly ? 'hidden lg:flex' : 'flex'} flex-col gap-5 lg:sticky lg:top-24`}>{aside}</div>}
       </div>
 

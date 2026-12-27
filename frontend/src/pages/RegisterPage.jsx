@@ -43,7 +43,7 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout title="Daftar" backTo="/login">
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-6 lg:flex-none">
         <AuthField
           id="full-name"
           label="Nama lengkap"
@@ -78,7 +78,7 @@ export default function RegisterPage() {
           </p>
         )}
 
-        <div className="mt-8 flex flex-col items-center gap-4">
+        <div className="mt-auto flex flex-col items-center gap-4 pt-8 lg:mt-0">
           <button
             type="submit"
             disabled={submitting}

@@ -177,7 +177,7 @@ export default function ConditionCheckPage() {
     )
   }
 
-  const card = 'flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5'
+  const card = 'flex flex-col gap-3 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5'
 
   const aside = (
     <>

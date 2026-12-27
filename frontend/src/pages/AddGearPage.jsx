@@ -205,7 +205,7 @@ export default function AddGearPage() {
     'rounded-xl bg-brand-yellow px-8 py-3 text-base font-semibold text-black hover:brightness-95 disabled:opacity-50'
   const addRowClass =
     'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 py-2.5 text-sm text-neutral-500 hover:border-brand-blue hover:text-brand-blue'
-  const card = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6'
+  const card = 'sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-6'
 
   const visibleSummary = showAllSummary ? summaryLines : summaryLines.slice(0, 3)
 
