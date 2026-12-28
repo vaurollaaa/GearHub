@@ -86,7 +86,7 @@ export default function MyGearsPage() {
         action={
           <Link
             to="/tambah-gear"
-            className="flex items-center gap-2 rounded-xl bg-brand-yellow px-5 py-2.5 font-semibold text-black hover:brightness-95"
+            className="hidden items-center gap-2 rounded-xl bg-brand-yellow px-5 py-2.5 font-semibold text-black hover:brightness-95 sm:flex"
           >
             <PlusIcon className="size-5" />
             Tambah gear

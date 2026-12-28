@@ -16,6 +16,7 @@ export default function FlowShell({
   floatingBack = false,
   asideDesktopOnly = false,
   footerMobileOnly = false,
+  hideSubtitleOnMobile = false,
 }) {
   const maxW = width ?? (narrow ? 'max-w-xl' : 'max-w-5xl')
   const navigate = useNavigate()
@@ -43,7 +44,7 @@ export default function FlowShell({
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-bold leading-tight sm:text-xl">{title}</h1>
-            {subtitle && <p className="truncate text-xs text-neutral-500">{subtitle}</p>}
+            {subtitle && <p className={`truncate text-xs text-neutral-500 ${hideSubtitleOnMobile ? 'hidden sm:block' : ''}`}>{subtitle}</p>}
           </div>
           <Link to="/beranda" className="hidden text-xl font-bold text-brand-blue sm:block">
             GearHub

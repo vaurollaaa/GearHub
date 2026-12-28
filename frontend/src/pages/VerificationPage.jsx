@@ -119,6 +119,7 @@ export default function VerificationPage() {
       title="Verifikasi KTM"
       subtitle={`Langkah ${step} dari ${STEPS.length}`}
       onBack={goBack}
+      hideSubtitleOnMobile
       width="max-w-2xl"
     >
       <div className={card}>

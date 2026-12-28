@@ -380,6 +380,7 @@ export default function ActivityPage() {
       setBusy(false)
     }
   }
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const loading = mine === null && incoming === null && !error
   const earnings = incoming?.earnings
@@ -389,8 +390,18 @@ export default function ActivityPage() {
       <PageHeader
         title="Aktivitas"
         subtitle="Pantau sewa yang kamu ajukan dan gear yang kamu sewakan."
+        inlineAction={
+          <button
+            type="button"
+            aria-label="Cari aktivitas"
+            onClick={() => setSearchOpen((v) => !v)}
+            className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
+          >
+            <SearchIcon className="size-6" />
+          </button>
+        }
         action={
-          <div className="flex w-full items-center gap-2 sm:w-72">
+          <div className={`${searchOpen || query ? 'flex' : 'hidden'} w-full items-center gap-2 sm:flex sm:w-72`}>
             <div className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 focus-within:border-brand-blue">
               <SearchIcon className="size-5 shrink-0 text-neutral-500" />
               <input

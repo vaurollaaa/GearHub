@@ -8,7 +8,7 @@ export default function GearCard({ gear, className = '' }) {
       to={`/gear/${gear.id}`}
       className={`flex flex-col rounded-2xl border border-neutral-200 bg-white p-2.5 transition hover:shadow-md ${className}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-neutral-200">
+      <div className="relative aspect-[16/6] sm:aspect-[4/3] overflow-hidden rounded-xl bg-neutral-200">
         <img
           src={gear.image_url}
           alt=""

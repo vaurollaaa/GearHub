@@ -202,7 +202,7 @@ export default function AddGearPage() {
   }
 
   const buttonClass =
-    'rounded-xl bg-brand-yellow px-8 py-3 text-base font-semibold text-black hover:brightness-95 disabled:opacity-50'
+    'rounded-xl bg-brand-yellow px-8 py-3 text-base font-semibold text-black hover:brightness-95 disabled:opacity-50 max-sm:w-full'
   const addRowClass =
     'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 py-2.5 text-sm text-neutral-500 hover:border-brand-blue hover:text-brand-blue'
   const card = 'sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-6'
@@ -214,6 +214,7 @@ export default function AddGearPage() {
       title="Tambah gear"
       subtitle={`Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
       onBack={goBack}
+      hideSubtitleOnMobile
       width="max-w-3xl"
       footer={
         <div>
@@ -226,7 +227,7 @@ export default function AddGearPage() {
             <button
               type="button"
               onClick={goBack}
-              className="rounded-xl border border-neutral-300 px-6 py-3 font-semibold hover:bg-neutral-50"
+              className="hidden rounded-xl border border-neutral-300 px-6 py-3 font-semibold hover:bg-neutral-50 sm:block"
             >
               {step > 1 ? 'Sebelumnya' : 'Batal'}
             </button>
