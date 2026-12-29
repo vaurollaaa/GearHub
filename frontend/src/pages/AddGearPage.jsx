@@ -207,6 +207,40 @@ export default function AddGearPage() {
     'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 py-2.5 text-sm text-neutral-500 hover:border-brand-blue hover:text-brand-blue'
   const card = 'sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-6'
 
+  const previewPhoto = photos.find((p) => p.url)?.url
+  const priceNumber = Number(form.price)
+  const preview = (
+    <>
+      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <p className="mb-3 text-sm font-semibold text-neutral-600">Pratinjau kartu</p>
+        <div className="rounded-2xl border border-neutral-200 p-2.5">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-neutral-200">
+            {previewPhoto && <img src={previewPhoto} alt="" className="absolute inset-0 size-full object-contain p-3" />}
+            {priceNumber > 0 && (
+              <span className="absolute bottom-2 left-2 rounded-full bg-brand-blue px-2.5 py-0.5 text-xs font-semibold text-white">
+                {formatRupiah(priceNumber)}/hari
+              </span>
+            )}
+          </div>
+          <p className="mt-2 px-1 text-xs text-neutral-500">{form.category || 'Kategori'}</p>
+          <p className="line-clamp-2 px-1 text-sm font-semibold">{form.name || 'Nama barang'}</p>
+          <p className="flex items-center gap-1 px-1 pb-1 pt-1 text-xs text-neutral-700">
+            <PinIcon className="size-3.5" />
+            {form.location || 'Lokasi pengambilan'}
+          </p>
+        </div>
+      </div>
+      <div className="rounded-2xl bg-brand-blue/10 p-4 text-sm text-brand-blue">
+        <p className="font-semibold">Tips agar cepat disewa</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Gunakan foto terang dengan latar polos.</li>
+          <li>Tulis spesifikasi dan kelengkapan selengkap mungkin.</li>
+          <li>Pilih harga sesuai rata-rata kategori.</li>
+        </ul>
+      </div>
+    </>
+  )
+
   const visibleSummary = showAllSummary ? summaryLines : summaryLines.slice(0, 3)
 
   return (
@@ -215,7 +249,8 @@ export default function AddGearPage() {
       subtitle={`Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
       onBack={goBack}
       hideSubtitleOnMobile
-      width="max-w-3xl"
+      width="max-w-5xl"
+      aside={step < 4 ? preview : null}
       footer={
         <div>
           {error && (
@@ -258,28 +293,37 @@ export default function AddGearPage() {
               </p>
               <MultiPhotoPicker photos={photos} setPhotos={setPhotos} />
             </div>
-            <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <FormField
-                id="name"
-                label="Nama barang"
-                placeholder="Nama barang"
-                value={form.name}
-                onChange={setField('name')}
-                maxLength={150}
-              />
-              <FormField
-                id="category"
-                label="Kategori"
-                value={form.category}
-                onChange={setField('category')}
-              >
-                <option value="">Kategori</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </FormField>
+            <FormField
+              id="name"
+              label="Nama barang"
+              placeholder="Nama barang"
+              value={form.name}
+              onChange={setField('name')}
+              maxLength={150}
+            />
+            <div>
+              <p className="mb-2 text-sm font-medium">Kategori</p>
+              <div role="radiogroup" aria-label="Kategori" className="flex flex-wrap gap-2">
+                {CATEGORIES.map((c) => {
+                  const selected = form.category === c.name
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setForm((f) => ({ ...f, category: c.name }))}
+                      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+                        selected
+                          ? 'border-brand-blue bg-brand-blue text-white'
+                          : 'border-neutral-300 text-neutral-500 hover:border-brand-blue hover:text-brand-blue'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
             <FormField
               id="summary"
@@ -296,7 +340,7 @@ export default function AddGearPage() {
 
         {step === 2 && (
           <div className="flex flex-col gap-8">
-            <div className="grid gap-8 md:grid-cols-2">
+            <div className="grid gap-8">
             <section>
               <SectionTitle>Spesifikasi</SectionTitle>
               <div className="mt-2 flex gap-2 pr-8 text-sm text-neutral-500">

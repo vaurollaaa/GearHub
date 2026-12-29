@@ -19,7 +19,7 @@ export default function Stepper({ steps, step }) {
             )}
             <span
               aria-current={current ? 'step' : undefined}
-              className={`relative flex size-7 items-center justify-center rounded-full border-2 text-xs font-semibold ${
+              className={`relative z-10 flex size-7 items-center justify-center rounded-full border-2 text-xs font-semibold ${
                 done
                   ? 'border-brand-blue bg-brand-blue text-white'
                   : current
