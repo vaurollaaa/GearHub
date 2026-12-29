@@ -56,12 +56,13 @@ export default function HomePage() {
   return (
     <div className="-mx-4 -mt-5 flex flex-col gap-0 sm:-mx-6 lg:mx-0 lg:mt-0 lg:gap-10">
       <section
-        className="relative overflow-hidden bg-brand-blue px-4 pb-10 pt-5 text-white sm:px-6 lg:rounded-3xl lg:p-10"
+        className="relative overflow-hidden bg-brand-blue px-4 pb-10 pt-5 text-white sm:px-6 lg:-mt-8 lg:ml-[calc(50%-50vw+8rem)] lg:w-[calc(100vw-16rem)] lg:p-0"
         style={{
           backgroundImage:
             'radial-gradient(circle at 96% 6%, rgba(245,197,66,0.55), rgba(245,197,66,0) 40%), radial-gradient(circle at 2% 90%, rgba(245,197,66,0.45), rgba(245,197,66,0) 30%)',
         }}
       >
+        <div className="mx-auto w-full max-w-6xl lg:px-10 lg:py-12">
         <div className="flex items-center gap-3">
           <PinIcon className="size-7 shrink-0" />
           <button type="button" onClick={() => setSheet('location')} className="min-w-0 flex-1 text-left">
@@ -134,6 +135,7 @@ export default function HomePage() {
             className="mx-auto h-24 object-contain drop-shadow-2xl sm:h-36 lg:h-64"
           />
         </div>
+      </div>
       </section>
 
       <div className="relative -mt-6 flex flex-col gap-6 rounded-t-3xl bg-white px-4 pb-4 pt-5 sm:px-6 lg:mt-0 lg:gap-10 lg:rounded-none lg:bg-transparent lg:p-0">

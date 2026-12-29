@@ -64,7 +64,7 @@ export default function AppLayout() {
         </NavLink>
       </aside>
 
-      <main className="pb-24 lg:pb-10 lg:pl-64">
+      <main className="overflow-x-clip pb-24 lg:pb-10 lg:pl-64">
         <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
           <Outlet />
         </div>
