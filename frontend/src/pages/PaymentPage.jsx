@@ -79,8 +79,8 @@ export default function PaymentPage() {
   if (result) {
     const days = daysBetween(result.start_date, result.end_date)
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-10">
-        <div className="flex w-full max-w-md flex-col items-center rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
+      <div className="flex min-h-screen items-center justify-center bg-white px-4 py-10 sm:bg-neutral-50">
+        <div className="flex w-full max-w-md flex-col items-center bg-white p-2 text-center sm:rounded-3xl sm:border sm:border-neutral-200 sm:p-8 sm:shadow-sm">
           <span className="flex size-24 items-center justify-center rounded-full bg-green-600 text-white">
             <CheckIcon className="size-12" />
           </span>
@@ -138,11 +138,35 @@ export default function PaymentPage() {
   ]
   const selectedBlocked = methods.find((m) => m.value === method)?.disabled ?? false
 
+  const payBar = (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between lg:border-t lg:border-neutral-200 lg:pt-3">
+        <span className="text-lg font-semibold">Total</span>
+        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
+      </div>
+      {quote && (
+        <p className="text-xs text-neutral-600 lg:hidden">
+          {method === 'wallet'
+            ? 'Dibayar dari Saldo GearHub'
+            : `${formatRupiah(quote.rental_price + quote.service_fee)} via ${METHOD_LABEL[method]} \u00b7 deposit ${formatRupiah(quote.deposit_amount)} dari Saldo GearHub`}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={handlePay}
+        disabled={!quote || submitting || selectedBlocked}
+        className="w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50"
+      >
+        {submitting ? 'Memproses pembayaran...' : 'Bayar'}
+      </button>
+    </div>
+  )
+
   const summary = (
     <section className="flex flex-col gap-3 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5">
-      <h2 className="text-lg font-bold">Rincian pembayaran</h2>
+      <h2 className="hidden text-lg font-bold lg:block">Rincian pembayaran</h2>
       {quote ? (
-        <div>
+        <div className="hidden lg:block">
           {method === 'wallet' ? (
             <Row label="Dari Saldo GearHub" value={formatRupiah(quote.total_amount)} />
           ) : (
@@ -156,7 +180,7 @@ export default function PaymentPage() {
           )}
         </div>
       ) : (
-        <p className="text-sm text-neutral-500">{loading ? 'Memuat...' : '-'}</p>
+        <p className="hidden text-sm text-neutral-500 lg:block">{loading ? 'Memuat...' : '-'}</p>
       )}
       <p className="text-xs leading-5 text-neutral-500">
         Deposit selalu diambil dari Saldo GearHub dan ditahan sampai sewa selesai. Deposit kembali ke
@@ -180,38 +204,27 @@ export default function PaymentPage() {
         </p>
       )}
 
-      <div className="flex items-center justify-between border-t border-neutral-200 pt-3">
-        <span className="text-lg font-semibold">Total</span>
-        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
-      </div>
-      <button
-        type="button"
-        onClick={handlePay}
-        disabled={!quote || submitting || selectedBlocked}
-        className="w-full rounded-xl bg-brand-yellow py-3.5 text-lg font-semibold text-black hover:brightness-95 disabled:opacity-50"
-      >
-        {submitting ? 'Memproses pembayaran...' : 'Bayar'}
-      </button>
+      <div className="hidden lg:block">{payBar}</div>
     </section>
   )
 
   return (
-    <FlowShell title="Pembayaran" backTo={`/gear/${id}/sewa`} aside={summary}>
+    <FlowShell title="Pembayaran" backTo={`/gear/${id}/sewa`} aside={summary} footer={payBar} footerMobileOnly>
       <fieldset className="sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-5">
         <legend className="sr-only">Metode pembayaran</legend>
-        <h2 className="text-lg font-bold">Metode pembayaran</h2>
+        <h2 className="text-lg font-bold">Metode<span className="hidden lg:inline"> pembayaran</span></h2>
         <div className="mt-3 flex flex-col gap-3">
           {methods.map((m) => {
             const selected = method === m.value
             return (
               <label
                 key={m.value}
-                className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition ${
+                className={`flex items-center justify-between rounded-xl border px-4 py-3 transition lg:py-3.5 ${
                   m.disabled
-                    ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 opacity-50'
+                    ? 'cursor-not-allowed border-transparent bg-neutral-100 opacity-50 lg:border-neutral-200'
                     : selected
                       ? 'cursor-pointer border-brand-blue bg-brand-blue/10 ring-1 ring-brand-blue'
-                      : 'cursor-pointer border-neutral-200 bg-white hover:border-brand-blue/50'
+                      : 'cursor-pointer border-transparent bg-neutral-100 hover:border-brand-blue/50 lg:border-neutral-200 lg:bg-white'
                 }`}
               >
                 <span>

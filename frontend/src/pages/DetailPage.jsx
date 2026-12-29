@@ -172,7 +172,7 @@ export default function DetailPage() {
           />
         </div>
         {gear.images.length > 1 && (
-          <div className="mt-3 flex gap-2 overflow-x-auto px-4 sm:px-6 lg:px-0">
+          <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 sm:px-6 lg:px-0">
             {gear.images.map((url, i) => (
               <button
                 key={url}
@@ -231,7 +231,7 @@ export default function DetailPage() {
       </div>
 
       <section className="lg:rounded-2xl lg:border lg:border-neutral-200 lg:bg-white">
-        <div role="tablist" className="flex gap-2 overflow-x-auto lg:gap-1 lg:border-b lg:border-neutral-200 lg:px-3">
+        <div role="tablist" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-1 lg:border-b lg:border-neutral-200 lg:px-3">
           {TABS.map((name) => (
             <button
               key={name}

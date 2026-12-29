@@ -139,7 +139,7 @@ export default function HomePage() {
       <div className="relative -mt-6 flex flex-col gap-6 rounded-t-3xl bg-white px-4 pb-4 pt-5 sm:px-6 lg:mt-0 lg:gap-10 lg:rounded-none lg:bg-transparent lg:p-0">
       <section className="flex flex-col gap-3 lg:gap-4">
         <SectionHeader title="Kategori" to="/pencarian" />
-        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
           {CATEGORIES.map((c) => (
             <button
               key={c}
@@ -173,7 +173,7 @@ export default function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4">
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4">
             {nearby.map(({ gear }) => (
               <GearTile
                 key={gear.id}

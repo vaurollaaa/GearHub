@@ -57,26 +57,28 @@ export default function DatePickerDialog({
         <p className="mt-2 px-6 text-2xl">{selected ? formatFieldDate(selected) : 'Belum dipilih'}</p>
         {info && <p className="mt-1.5 px-6 text-xs text-neutral-600">{info}</p>}
 
-        <div className="mt-3 flex items-center justify-between px-3">
-          <button
-            type="button"
-            onClick={() => moveMonth(-1)}
-            aria-label="Bulan sebelumnya"
-            className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-          >
-            <ChevronRightIcon className="size-5 rotate-180" />
-          </button>
-          <p className="font-medium">
+        <div className="mt-3 flex items-center justify-between border-t border-neutral-200 px-6 pt-3">
+          <p className="text-sm font-medium">
             {MONTH_NAMES[view.month]} {view.year}
           </p>
-          <button
-            type="button"
-            onClick={() => moveMonth(1)}
-            aria-label="Bulan berikutnya"
-            className="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100"
-          >
-            <ChevronRightIcon className="size-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => moveMonth(-1)}
+              aria-label="Bulan sebelumnya"
+              className="flex size-9 items-center justify-center rounded-full hover:bg-neutral-100"
+            >
+              <ChevronRightIcon className="size-5 rotate-180" />
+            </button>
+            <button
+              type="button"
+              onClick={() => moveMonth(1)}
+              aria-label="Bulan berikutnya"
+              className="flex size-9 items-center justify-center rounded-full hover:bg-neutral-100"
+            >
+              <ChevronRightIcon className="size-5" />
+            </button>
+          </div>
         </div>
 
         <div className="mt-1 grid grid-cols-7 gap-y-1 px-3 text-center">

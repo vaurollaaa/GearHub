@@ -162,7 +162,7 @@ export default function SearchPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:contents">
+        <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:contents">
           <CategoryChip label="Semua" selected={criteria.category == null} onClick={() => update({ category: null })} />
           {CATEGORIES.map((c) => (
             <CategoryChip key={c} label={c} selected={criteria.category === c} onClick={() => update({ category: c })} />

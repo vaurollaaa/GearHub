@@ -21,7 +21,7 @@ export default function FlowShell({
   const maxW = width ?? (narrow ? 'max-w-xl' : 'max-w-5xl')
   const navigate = useNavigate()
   return (
-    <div className="min-h-screen bg-white sm:bg-neutral-50">
+    <div className="flex min-h-screen flex-col bg-white sm:bg-neutral-50">
       {floatingBack && (
         <button
           type="button"
@@ -53,7 +53,7 @@ export default function FlowShell({
       </header>
 
       <div
-        className={`mx-auto px-4 sm:px-6 lg:py-8 ${floatingBack ? 'pb-6 pt-0' : 'py-6'} ${maxW} ${
+        className={`mx-auto w-full flex-1 px-4 sm:px-6 lg:py-8 ${floatingBack ? 'pb-6 pt-0' : 'py-6'} ${maxW} ${
           aside ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]' : ''
         }`}
       >

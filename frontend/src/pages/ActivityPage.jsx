@@ -417,7 +417,7 @@ export default function ActivityPage() {
         }
       />
 
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => {
           const selected = tab === t.key
           return (

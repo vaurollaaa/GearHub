@@ -62,14 +62,14 @@ function DateField({ label, value, error, onClick }) {
       <button
         type="button"
         onClick={onClick}
-        className={`flex w-full items-center gap-3 rounded-xl border bg-white px-4 py-3 text-left transition hover:border-brand-blue ${
-          error ? 'border-red-600' : 'border-neutral-300'
+        className={`flex w-full items-center gap-2.5 border-0 border-b bg-white px-0 py-2 text-left transition hover:border-brand-blue lg:gap-3 lg:rounded-xl lg:border lg:px-4 lg:py-3 ${
+          error ? 'border-red-600' : 'border-neutral-400 lg:border-neutral-300'
         }`}
       >
-        <CalendarIcon className={`size-7 shrink-0 ${error ? 'text-red-700' : 'text-brand-blue'}`} />
+        <CalendarIcon className={`size-6 shrink-0 lg:size-7 ${error ? 'text-red-700' : 'text-brand-blue'}`} />
         <span>
           <span className="block text-xs text-neutral-600">{label}</span>
-          <span className={`block text-base font-semibold ${value ? 'text-black' : 'font-normal text-neutral-400'}`}>
+          <span className={`block text-sm font-semibold lg:text-base ${value ? 'text-black' : 'font-normal text-neutral-400'}`}>
             {value ? formatFieldDate(value) : 'Pilih tanggal'}
           </span>
         </span>
@@ -183,6 +183,23 @@ export default function RentRequestPage() {
     gear.available_until ? formatShortDate(gear.available_until) : 'tanpa batas'
   }`
 
+  const submitBar = (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between lg:border-t lg:border-neutral-200 lg:pt-3">
+        <span className="text-lg font-semibold">Total</span>
+        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
+      </div>
+      <button
+        type="button"
+        disabled={isOwner || !phone || quoteLoading || depositTooLow}
+        onClick={handleSubmit}
+        className="h-[52px] w-full rounded-xl bg-brand-yellow text-base font-semibold text-black hover:brightness-95 disabled:opacity-60"
+      >
+        Lanjut
+      </button>
+    </div>
+  )
+
   const summary = (
     <Card title="Ringkasan pembayaran">
       <SummaryRow label="Harga" value={`${formatRupiah(gear.price_per_day)}/hari`} />
@@ -208,23 +225,12 @@ export default function RentRequestPage() {
           {quoteError}
         </p>
       )}
-      <div className="flex items-center justify-between border-t border-neutral-200 pt-3">
-        <span className="text-lg font-semibold">Total</span>
-        <span className="text-2xl font-bold">{quote ? formatRupiah(quote.total_amount) : '-'}</span>
-      </div>
-      <button
-        type="button"
-        disabled={isOwner || !phone || quoteLoading || depositTooLow}
-        onClick={handleSubmit}
-        className="h-[52px] w-full rounded-xl bg-brand-yellow text-base font-semibold text-black hover:brightness-95 disabled:opacity-60"
-      >
-        Lanjut
-      </button>
+      <div className="hidden lg:block">{submitBar}</div>
     </Card>
   )
 
   return (
-    <FlowShell title="Ajukan sewa" backTo={`/gear/${id}`} aside={isOwner ? null : summary}>
+    <FlowShell title="Ajukan sewa" backTo={`/gear/${id}`} aside={isOwner ? null : summary} footer={isOwner ? null : submitBar} footerMobileOnly>
       <div className="flex items-center gap-4 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-4">
         <div className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-neutral-100 sm:size-28">
           <img src={gear.images[0]} alt={gear.name} className="size-full object-contain p-2" />
@@ -247,11 +253,11 @@ export default function RentRequestPage() {
         <>
           <Card title="Pilih tanggal">
             <p className="text-sm text-neutral-600">Tersedia disewa: {availableRange}</p>
-            <div className="grid items-start gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 items-start gap-4 lg:gap-3">
               <DateField label="Pickup" value={pickup} error={pickupError} onClick={() => setPicker('pickup')} />
               <DateField label="Return" value={ret} error={returnError} onClick={() => pickup && setPicker('return')} />
             </div>
-            {duration !== null && <p className="text-sm font-medium text-brand-blue">Durasi sewa: {duration} hari</p>}
+            {duration !== null && <p className="text-sm text-neutral-700 lg:font-medium lg:text-brand-blue">Durasi sewa: {duration} hari</p>}
           </Card>
 
           <Card title="Kontak">
