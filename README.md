@@ -156,11 +156,10 @@ Open http://localhost:5173. The camera for QR scanning only works on `localhost`
 
 ## How it was built
 
-The web app was built as a port of our team's Android app, following the same screens and rental rules.
+The web app was built as a port of Android app.
 
 ![How GearHub Web was built, from idea to deployment](docs/gearhub-web-flow.gif)
 
-*Build flow from idea to deployment (made with [Archify](https://github.com/tt-a1i/archify)). Interactive version: [docs/gearhub-web-flow.html](docs/gearhub-web-flow.html), download it and open it in a browser.*
 
 1. **Plan:** studied the Android app (screens, rental rules, money flow) and listed what to port. Offline mode and sync were left out on the web.
 2. **Data model:** designed the schema (users, gears, rentals, condition checks, reviews, wallet ledger) and hosted it on Neon PostgreSQL.
@@ -217,7 +216,3 @@ Suggested walkthrough:
 
 Registering a new account is also open, but verification asks for a student ID (KTM) photo and a selfie. Demo data may be reset from time to time.
 
-## Notes
-
-- Offline mode and sync status from the Android app are intentionally not ported, since the web app is always online.
-- Sample gear photos in `frontend/public/gears` are static assets; photos uploaded by users go to Cloudinary and only their URLs are stored in the database.
