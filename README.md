@@ -158,16 +158,9 @@ Open http://localhost:5173. The camera for QR scanning only works on `localhost`
 
 The web app was built as a port of our team's Android app, following the same screens and rental rules.
 
-```mermaid
-flowchart LR
-    A[1. Plan<br/>study Android app,<br/>list screens and rules] --> B[2. Database<br/>schema in SQLAlchemy,<br/>Neon PostgreSQL]
-    B --> C[3. Backend<br/>FastAPI, JWT auth,<br/>gears, rentals, wallet]
-    C --> D[4. Frontend<br/>React pages connected<br/>to the API]
-    D --> E[5. Rental lifecycle<br/>code and QR, condition check,<br/>escrow, reviews]
-    E --> F[6. Extras<br/>OpenStreetMap, camera QR,<br/>Cloudinary photos]
-    F --> G[7. Responsive UI<br/>Android look on phone,<br/>sidebar layout on laptop]
-    G --> H[8. Release<br/>test, clean data,<br/>deploy on Vercel]
-```
+![How GearHub Web was built, from idea to deployment](docs/gearhub-web-flow.gif)
+
+*Build flow from idea to deployment (made with [Archify](https://github.com/tt-a1i/archify)). Interactive version: [docs/gearhub-web-flow.html](docs/gearhub-web-flow.html), download it and open it in a browser.*
 
 1. **Plan:** studied the Android app (screens, rental rules, money flow) and listed what to port. Offline mode and sync were left out on the web.
 2. **Data model:** designed the schema (users, gears, rentals, condition checks, reviews, wallet ledger) and hosted it on Neon PostgreSQL.
@@ -178,7 +171,18 @@ flowchart LR
 7. **Responsive UI:** phones follow the Android screens, laptops get a sidebar layout with wider grids.
 8. **Release:** end-to-end testing, test data cleanup, README, deployment.
 
-## How the pieces talk to each other
+## Deployment
+
+| Part | Where | Notes |
+|---|---|---|
+| Frontend | Vercel (project root `frontend`) | `frontend/vercel.json` rewrites every route to `index.html` (single-page app) and proxies `/api/*` to the backend |
+| Backend | Vercel (separate project, root `backend`) | Environment variables set in the Vercel dashboard: `DATABASE_URL`, `JWT_SECRET` |
+| Database | Neon (PostgreSQL) | Connection string supplied through `DATABASE_URL` |
+| Images | Cloudinary | Unsigned upload preset used directly from the browser |
+
+Before going live: the frontend origin is added to the CORS list in `backend/main.py`, the Neon tables are created, and test data is cleared. To redeploy, push to the connected branch and Vercel builds both projects automatically.
+
+## Architecture (production)
 
 ```mermaid
 flowchart LR
@@ -193,17 +197,6 @@ flowchart LR
 - The backend is the only part that touches the database. It reads `DATABASE_URL` for the Neon connection and signs login tokens with `JWT_SECRET`.
 - Money moves are written as append-only ledger entries, so balances can always be traced.
 - Photos go straight from the browser to Cloudinary, and only the resulting URL is saved in the database.
-
-## Deployment
-
-| Part | Where | Notes |
-|---|---|---|
-| Frontend | Vercel (project root `frontend`) | `frontend/vercel.json` rewrites every route to `index.html` (single-page app) and proxies `/api/*` to the backend |
-| Backend | Vercel (separate project, root `backend`) | Environment variables set in the Vercel dashboard: `DATABASE_URL`, `JWT_SECRET` |
-| Database | Neon (PostgreSQL) | Connection string supplied through `DATABASE_URL` |
-| Images | Cloudinary | Unsigned upload preset used directly from the browser |
-
-Before going live: the frontend origin is added to the CORS list in `backend/main.py`, the Neon tables are created, and test data is cleared. To redeploy, push to the connected branch and Vercel builds both projects automatically.
 
 ## Demo accounts
 
@@ -224,3 +217,7 @@ Suggested walkthrough:
 
 Registering a new account is also open, but verification asks for a student ID (KTM) photo and a selfie. Demo data may be reset from time to time.
 
+## Notes
+
+- Offline mode and sync status from the Android app are intentionally not ported, since the web app is always online.
+- Sample gear photos in `frontend/public/gears` are static assets; photos uploaded by users go to Cloudinary and only their URLs are stored in the database.

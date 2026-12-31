@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "GearHub Web: From Idea to Deployment",
+    "output": "gearhub-web-flow.html",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "plan",
+      "type": "frontend",
+      "label": "1. Plan",
+      "sublabel": "study Android app",
+      "pos": [
+        40,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "schema",
+      "type": "database",
+      "label": "2. Database",
+      "sublabel": "schema on Neon",
+      "pos": [
+        330,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "3. Backend API",
+      "sublabel": "FastAPI + JWT",
+      "pos": [
+        620,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "4. Frontend",
+      "sublabel": "React pages",
+      "pos": [
+        910,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "life",
+      "type": "backend",
+      "label": "5. Rental lifecycle",
+      "sublabel": "code, QR, escrow",
+      "pos": [
+        910,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "extra",
+      "type": "frontend",
+      "label": "6. Extras",
+      "sublabel": "map, camera QR",
+      "pos": [
+        620,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "resp",
+      "type": "frontend",
+      "label": "7. Responsive UI",
+      "sublabel": "phone + laptop",
+      "pos": [
+        330,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "test",
+      "type": "backend",
+      "label": "8. Test + clean",
+      "sublabel": "end to end, data",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "deployfe",
+      "type": "frontend",
+      "label": "9. Deploy frontend",
+      "sublabel": "Vercel",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 0,
+      "tag": "release"
+    },
+    {
+      "id": "deploybe",
+      "type": "backend",
+      "label": "10. Deploy backend",
+      "sublabel": "Vercel + env vars",
+      "pos": [
+        330,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 1,
+      "tag": "release"
+    },
+    {
+      "id": "neon",
+      "type": "database",
+      "label": "Neon PostgreSQL",
+      "sublabel": "DATABASE_URL",
+      "pos": [
+        620,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "cloud",
+      "type": "database",
+      "label": "Cloudinary",
+      "sublabel": "photo uploads",
+      "pos": [
+        910,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 3
+    }
+  ],
+  "connections": [
+    {
+      "id": "plan-schema",
+      "from": "plan",
+      "to": "schema",
+      "label": "screens + rules",
+      "variant": "emphasis"
+    },
+    {
+      "id": "schema-api",
+      "from": "schema",
+      "to": "api",
+      "label": "tables",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-ui",
+      "from": "api",
+      "to": "ui",
+      "label": "endpoints",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-life",
+      "from": "ui",
+      "to": "life",
+      "label": "fetch client",
+      "variant": "emphasis"
+    },
+    {
+      "id": "life-extra",
+      "from": "life",
+      "to": "extra",
+      "label": "handover + checks",
+      "variant": "emphasis"
+    },
+    {
+      "id": "extra-resp",
+      "from": "extra",
+      "to": "resp",
+      "label": "map + photos",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resp-test",
+      "from": "resp",
+      "to": "test",
+      "label": "Android look",
+      "variant": "emphasis"
+    },
+    {
+      "id": "test-deployfe",
+      "from": "test",
+      "to": "deployfe",
+      "label": "tests pass",
+      "variant": "emphasis"
+    },
+    {
+      "id": "deployfe-deploybe",
+      "from": "deployfe",
+      "to": "deploybe",
+      "label": "/api rewrite",
+      "variant": "emphasis"
+    },
+    {
+      "id": "be-neon",
+      "from": "deploybe",
+      "to": "neon",
+      "label": "SQLAlchemy",
+      "variant": "dashed"
+    },
+    {
+      "id": "fe-cloud",
+      "from": "deployfe",
+      "to": "cloud",
+      "label": "unsigned upload",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Build order",
+      "items": [
+        "Plan, data model, API, then UI",
+        "Lifecycle and extras after the core flow works",
+        "Deployment only after testing and data cleanup"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Production stack",
+      "items": [
+        "Frontend and backend on Vercel",
+        "Neon PostgreSQL via DATABASE_URL",
+        "Cloudinary for user photos"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Env vars",
+      "items": [
+        "DATABASE_URL, JWT_SECRET (backend)",
+        "VITE_API_URL (local frontend)"
+      ]
+    }
+  ]
+}
