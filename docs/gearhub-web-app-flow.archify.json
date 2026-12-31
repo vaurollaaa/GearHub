@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "GearHub Web: App Flow",
+    "output": "gearhub-web-flow.html",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "register",
+      "type": "frontend",
+      "label": "Register",
+      "sublabel": "/daftar",
+      "pos": [
+        40,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "login",
+      "type": "frontend",
+      "label": "Login",
+      "sublabel": "/login",
+      "pos": [
+        300,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "home",
+      "type": "frontend",
+      "label": "Home",
+      "sublabel": "/beranda",
+      "pos": [
+        560,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "search",
+      "type": "frontend",
+      "label": "Search",
+      "sublabel": "filters, /pencarian",
+      "pos": [
+        820,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "detail",
+      "type": "frontend",
+      "label": "Gear detail",
+      "sublabel": "/gear/:id",
+      "pos": [
+        1080,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 4
+    },
+    {
+      "id": "rent",
+      "type": "frontend",
+      "label": "Rent request",
+      "sublabel": "dates + phone",
+      "pos": [
+        1340,
+        20
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 0,
+      "col": 5
+    },
+    {
+      "id": "pay",
+      "type": "frontend",
+      "label": "Payment",
+      "sublabel": "wallet, QRIS, VA",
+      "pos": [
+        1340,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 5
+    },
+    {
+      "id": "done",
+      "type": "frontend",
+      "label": "Success",
+      "sublabel": "receipt",
+      "pos": [
+        1080,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "activity",
+      "type": "frontend",
+      "label": "Activity",
+      "sublabel": "/aktivitas",
+      "pos": [
+        820,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "before",
+      "type": "frontend",
+      "label": "Condition check",
+      "sublabel": "before: code or QR",
+      "pos": [
+        560,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "after",
+      "type": "frontend",
+      "label": "Return check",
+      "sublabel": "photos + checklist",
+      "pos": [
+        300,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "review",
+      "type": "backend",
+      "label": "Owner review",
+      "sublabel": "approve or dispute",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "payout",
+      "type": "database",
+      "label": "Payout",
+      "sublabel": "refund + ledger",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "rate",
+      "type": "frontend",
+      "label": "Reviews",
+      "sublabel": "two-way ratings",
+      "pos": [
+        300,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "profile",
+      "type": "frontend",
+      "label": "Profile",
+      "sublabel": "/profil, wallet",
+      "pos": [
+        560,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "verify",
+      "type": "frontend",
+      "label": "Verification",
+      "sublabel": "student ID + selfie",
+      "pos": [
+        820,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "add",
+      "type": "frontend",
+      "label": "Add gear",
+      "sublabel": "4-step form",
+      "pos": [
+        1080,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 4
+    },
+    {
+      "id": "mine",
+      "type": "frontend",
+      "label": "My gears",
+      "sublabel": "/gear-saya",
+      "pos": [
+        1340,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "row": 2,
+      "col": 5
+    }
+  ],
+  "connections": [
+    {
+      "id": "register-login",
+      "from": "register",
+      "to": "login",
+      "label": "after sign up",
+      "variant": "dashed"
+    },
+    {
+      "id": "login-home",
+      "from": "login",
+      "to": "home",
+      "label": "sign in",
+      "variant": "emphasis"
+    },
+    {
+      "id": "home-search",
+      "from": "home",
+      "to": "search",
+      "label": "browse",
+      "variant": "emphasis"
+    },
+    {
+      "id": "search-detail",
+      "from": "search",
+      "to": "detail",
+      "label": "gearId",
+      "variant": "emphasis"
+    },
+    {
+      "id": "detail-rent",
+      "from": "detail",
+      "to": "rent",
+      "label": "rent",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rent-pay",
+      "from": "rent",
+      "to": "pay",
+      "label": "pickup + return",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pay-done",
+      "from": "pay",
+      "to": "done",
+      "label": "method",
+      "variant": "emphasis"
+    },
+    {
+      "id": "done-activity",
+      "from": "done",
+      "to": "activity",
+      "label": "track",
+      "variant": "emphasis"
+    },
+    {
+      "id": "activity-before",
+      "from": "activity",
+      "to": "before",
+      "label": "handover",
+      "variant": "emphasis"
+    },
+    {
+      "id": "before-after",
+      "from": "before",
+      "to": "after",
+      "label": "use + return",
+      "variant": "emphasis"
+    },
+    {
+      "id": "after-review",
+      "from": "after",
+      "to": "review",
+      "label": "report",
+      "variant": "emphasis"
+    },
+    {
+      "id": "review-payout",
+      "from": "review",
+      "to": "payout",
+      "label": "settle",
+      "variant": "emphasis"
+    },
+    {
+      "id": "payout-rate",
+      "from": "payout",
+      "to": "rate",
+      "label": "after payout",
+      "variant": "emphasis"
+    },
+    {
+      "id": "profile-verify",
+      "from": "profile",
+      "to": "verify",
+      "label": "required to list",
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify-add",
+      "from": "verify",
+      "to": "add",
+      "label": "unlocks",
+      "variant": "emphasis"
+    },
+    {
+      "id": "add-mine",
+      "from": "add",
+      "to": "mine",
+      "label": "publish",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Renter",
+      "items": [
+        "Browse, request, pay, then hand over with a 6-digit code or QR",
+        "Condition photos before and after"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Owner",
+      "items": [
+        "Verify student ID, list gear, receive requests",
+        "Approve or dispute the return"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Money",
+      "items": [
+        "Deposit held in escrow from payment",
+        "Refund and payout recorded in an append-only ledger"
+      ]
+    }
+  ]
+}

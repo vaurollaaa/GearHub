@@ -1,6 +1,16 @@
 # GearHub Web
 
-A peer-to-peer camera gear rental marketplace for university students: rent gear from other students, or list your own and earn from it. This is the **web version** of the GearHub Android app (team project, [aishareissani/GearHub](https://github.com/aishareissani/GearHub)), built to behave the same way as the app while using a responsive website layout.
+**A peer-to-peer marketplace for renting camera, lens, audio and lighting gear, built for university students.**
+Rent gear from other students, or list your own and earn from it, with the deposit held safely until the gear is returned.
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/Neon-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)
+
+This is the **web version** of the GearHub Android app (team project, [aishareissani/GearHub](https://github.com/aishareissani/GearHub)), built to behave the same way as the app while using a responsive website layout.
 
 **Live demo:** https://gearhub-web-theta.vercel.app
 
@@ -16,47 +26,8 @@ The layout switches to a phone-style layout with a bottom navigation bar on narr
 
 ## App flow
 
-Main navigation and the rental lifecycle, from sign-up to review (the diagram renders on GitHub).
+![GearHub Web app flow](docs/gearhub-web-app-flow.gif)
 
-```mermaid
-flowchart TD
-    subgraph Auth["Sign in"]
-        Register["Register<br/>/daftar"] --> Login["Login<br/>/login"]
-    end
-    Login --> Home
-
-    subgraph Browse["Browse"]
-        Home["Home<br/>/beranda"] --> Search["Search + filters<br/>/pencarian"]
-        Home --> Detail
-        Search --> Detail["Gear detail<br/>/gear/:id"]
-    end
-
-    Home --> Profile["Profile<br/>/profil"]
-    Profile --> Verify["Verify student ID + selfie<br/>/verifikasi"]
-    Profile --> Wallet["Wallet + ledger<br/>/saldo"]
-
-    subgraph Renter["Renter"]
-        Detail --> Request["Rent request<br/>dates + phone"]
-        Request --> Pay["Payment<br/>wallet / QRIS / VA"]
-        Pay --> Done["Success screen"]
-        Done --> Activity["Activity<br/>/aktivitas"]
-        Activity --> Before["Condition check (before)<br/>enter 6-digit code or scan QR"]
-        Before --> Use["Rental in progress"]
-        Use --> After["Condition check (after)<br/>return photos + checklist"]
-    end
-
-    subgraph Owner["Owner"]
-        Profile --> MyGears["My gear<br/>/gear-saya"]
-        MyGears --> Add["Add / edit gear<br/>4-step form"]
-        Activity --> Incoming["Incoming requests<br/>handover code + QR"]
-        After --> Review["Review return<br/>approve or dispute"]
-    end
-
-    Review --> Payout["Deposit refund + owner payout<br/>(ledger entries)"]
-    Payout --> Rate["Two-way reviews"]
-    Verify -. required before renting or listing .-> Request
-    Verify -. required .-> Add
-```
 
 ## Features
 
@@ -215,4 +186,3 @@ Suggested walkthrough:
 5. Both sides can leave a review.
 
 Registering a new account is also open, but verification asks for a student ID (KTM) photo and a selfie. Demo data may be reset from time to time.
-
